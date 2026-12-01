@@ -129,6 +129,18 @@
                 </li>
                 @endif
 
+                {{-- Sales CRM Reg Form: registrations + payments pushed from natdemy-crm --}}
+                @if(\App\Http\Controllers\SalesCrm\SalesCrmController::canAccess())
+                <li class="pc-item {{ request()->routeIs('sales-crm.*') ? 'active' : '' }}">
+                    <a href="{{ route('sales-crm.registrations.index') }}" class="pc-link">
+                        <span class="pc-micon">
+                            <i class="ti ti-file-check"></i>
+                        </span>
+                        <span class="pc-mtext">Sales CRM Reg Form</span>
+                    </a>
+                </li>
+                @endif
+
                 {{-- D2D Form - Above User Management --}}
                 @if(has_permission('admin/marketing/d2d-form'))
                 <li class="pc-item {{ request()->routeIs('admin.marketing.d2d-form') || request()->routeIs('admin.marketing.d2d-submit') ? 'active' : '' }}">

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\API\SalesCrm\SalesCrmApiController;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\HomeController;
 use App\Http\Controllers\API\LeadsController;
@@ -27,6 +28,15 @@ use App\Http\Controllers\API\AppVersionController as CrmAppVersionController;
 use App\Http\Controllers\API\Webhook\MetaWhatsAppLeadWebhookController;
 use App\Http\Controllers\API\Public\FullLeadsByCourseController;
 use App\Http\Controllers\API\Public\PublicFileController;
+
+// Sales CRM (natdemy-crm) sync API — shared key via X-CRM-API-KEY
+Route::prefix('v1/sales-crm')->middleware('sales.crm.key')->name('api.sales-crm.')->group(function () {
+    Route::get('master-data', [SalesCrmApiController::class, 'masterData'])->name('master-data');
+    Route::post('registrations', [SalesCrmApiController::class, 'storeRegistration'])->name('registrations.store');
+    Route::post('converted-leads', [SalesCrmApiController::class, 'storeConvertedLead'])->name('converted-leads.store');
+    Route::post('payments', [SalesCrmApiController::class, 'storePayment'])->name('payments.store');
+    Route::get('payments/statuses', [SalesCrmApiController::class, 'paymentStatuses'])->name('payments.statuses');
+});
 
 // Meta WhatsApp contact webhook (public — no API key)
 Route::post('v1/webhooks/meta-whatsapp', [MetaWhatsAppLeadWebhookController::class, 'store'])
