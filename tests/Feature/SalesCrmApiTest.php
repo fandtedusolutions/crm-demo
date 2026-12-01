@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
+use App\Models\Country;
 use App\Models\Course;
 use App\Models\SalesCrmConvertedLead;
 use App\Models\SalesCrmPayment;
@@ -61,6 +62,16 @@ class SalesCrmApiTest extends TestCase
             $table->softDeletes();
         });
 
+        Schema::create('countries', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->string('code')->nullable();
+            $table->string('phone_code')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
         Schema::create('batches', function (Blueprint $table) {
             $table->id();
             $table->string('title');
@@ -75,6 +86,7 @@ class SalesCrmApiTest extends TestCase
         });
 
         (require database_path('migrations/2026_12_01_100000_create_sales_crm_tables.php'))->up();
+        (require database_path('migrations/2026_12_03_100000_add_review_fields_to_sales_crm_registrations.php'))->up();
     }
 
     protected function tearDown(): void
@@ -83,6 +95,7 @@ class SalesCrmApiTest extends TestCase
         Schema::dropIfExists('sales_crm_converted_leads');
         Schema::dropIfExists('sales_crm_registrations');
         Schema::dropIfExists('batches');
+        Schema::dropIfExists('countries');
         Schema::dropIfExists('courses');
         Schema::dropIfExists('users');
 
@@ -99,10 +112,13 @@ class SalesCrmApiTest extends TestCase
     {
         $course = $this->course();
         $this->batch($course);
+        Country::query()->create(['title' => 'India', 'code' => 'IN', 'phone_code' => '91', 'is_active' => true]);
 
         $response = $this->api('GET', '/api/v1/sales-crm/master-data')->assertOk();
 
         $response->assertJsonPath('status', true);
+        $response->assertJsonPath('data.countries.0.title', 'India');
+        $response->assertJsonPath('data.countries.0.phone_code', '91');
         $response->assertJsonPath('data.courses.0.title', 'Data Science');
         $response->assertJsonPath('data.batches.0.title', 'Batch A');
         $response->assertJsonPath('data.batches.0.payment_details.amount', 45000);
@@ -137,6 +153,28 @@ class SalesCrmApiTest extends TestCase
         $this->assertSame(1, SalesCrmRegistration::query()->count());
         $this->assertSame('Approved', SalesCrmRegistration::query()->first()->status);
         $this->assertSame('Raju', SalesCrmRegistration::query()->first()->payload['father_name']);
+    }
+
+    public function test_registration_review_status_is_readable_by_sales_crm(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', [
+            'natdemy_lead_id' => 901,
+            'student_name' => 'Rejoy',
+            'status' => 'Pending',
+        ])->assertOk();
+
+        // Reviewed in crm-demo: rejected with a reason.
+        SalesCrmRegistration::query()->where('natdemy_lead_id', 901)->update([
+            'status' => SalesCrmRegistration::STATUS_REJECTED,
+            'review_remark' => 'Photo unclear',
+            'reviewed_at' => now(),
+        ]);
+
+        $this->api('GET', '/api/v1/sales-crm/registrations/statuses?natdemy_lead_ids=901')
+            ->assertOk()
+            ->assertJsonPath('data.0.natdemy_lead_id', 901)
+            ->assertJsonPath('data.0.status', SalesCrmRegistration::STATUS_REJECTED)
+            ->assertJsonPath('data.0.remark', 'Photo unclear');
     }
 
     public function test_registration_rejects_unknown_status(): void

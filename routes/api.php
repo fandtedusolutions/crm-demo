@@ -33,6 +33,7 @@ use App\Http\Controllers\API\Public\PublicFileController;
 Route::prefix('v1/sales-crm')->middleware('sales.crm.key')->name('api.sales-crm.')->group(function () {
     Route::get('master-data', [SalesCrmApiController::class, 'masterData'])->name('master-data');
     Route::post('registrations', [SalesCrmApiController::class, 'storeRegistration'])->name('registrations.store');
+    Route::get('registrations/statuses', [SalesCrmApiController::class, 'registrationStatuses'])->name('registrations.statuses');
     Route::post('converted-leads', [SalesCrmApiController::class, 'storeConvertedLead'])->name('converted-leads.store');
     Route::post('payments', [SalesCrmApiController::class, 'storePayment'])->name('payments.store');
     Route::get('payments/statuses', [SalesCrmApiController::class, 'paymentStatuses'])->name('payments.statuses');

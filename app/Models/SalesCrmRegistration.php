@@ -30,13 +30,32 @@ class SalesCrmRegistration extends Model
         'sales_user_name',
         'submitted_at',
         'status_updated_at',
+        'review_remark',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     protected $casts = [
         'payload' => 'array',
         'submitted_at' => 'datetime',
         'status_updated_at' => 'datetime',
+        'reviewed_at' => 'datetime',
     ];
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === self::STATUS_APPROVED;
+    }
 
     public function course(): BelongsTo
     {

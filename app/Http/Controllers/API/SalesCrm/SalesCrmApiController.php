@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\SalesCrm;
 
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
+use App\Models\Country;
 use App\Models\Course;
 use App\Models\SalesCrmConvertedLead;
 use App\Models\SalesCrmPayment;
@@ -56,9 +57,22 @@ class SalesCrmApiController extends Controller
             ])
             ->values();
 
+        $countries = Country::query()
+            ->orderBy('title')
+            ->get(['id', 'title', 'code', 'phone_code', 'is_active'])
+            ->map(fn (Country $country) => [
+                'id' => $country->id,
+                'title' => $country->title,
+                'code' => $country->code,
+                'phone_code' => $country->phone_code,
+                'is_active' => (bool) $country->is_active,
+            ])
+            ->values();
+
         return $this->ok('Master data fetched.', [
             'courses' => $courses,
             'batches' => $batches,
+            'countries' => $countries,
         ]);
     }
 
@@ -262,6 +276,36 @@ class SalesCrmApiController extends Controller
             'approved_at' => $payment->approved_at?->toIso8601String(),
             'rejected_at' => $payment->rejected_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Review status of registrations, so Sales CRM can show what was approved or rejected here.
+     * GET /api/v1/sales-crm/registrations/statuses?natdemy_lead_ids=1,2
+     */
+    public function registrationStatuses(Request $request): JsonResponse
+    {
+        $ids = collect(explode(',', (string) $request->query('natdemy_lead_ids', '')))
+            ->map(fn ($id) => (int) trim($id))
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return $this->ok('No registrations requested.', []);
+        }
+
+        $rows = SalesCrmRegistration::query()
+            ->whereIn('natdemy_lead_id', $ids)
+            ->get()
+            ->map(fn (SalesCrmRegistration $registration) => [
+                'natdemy_lead_id' => $registration->natdemy_lead_id,
+                'status' => $registration->status,
+                'remark' => $registration->review_remark,
+                'status_updated_at' => ($registration->reviewed_at ?? $registration->status_updated_at)?->toIso8601String(),
+            ])
+            ->values();
+
+        return $this->ok('Registration statuses fetched.', $rows);
     }
 
     private function money(mixed $value): float

@@ -55,6 +55,11 @@ return [
     | LMS course sync / streams (CRM → LMS API).
     | Header: X-CRM-API-KEY
     */
+    // Sales CRM (natdemy-crm) web address. Used for the "Convert" link on Sales CRM Reg Form.
+    'sales_crm' => [
+        'app_url' => env('SALES_CRM_APP_URL'),
+    ],
+
     'lms' => [
         'api_key' => env('CRM_API_KEY'),
         'courses_url' => env('LMS_COURSES_API_URL'),

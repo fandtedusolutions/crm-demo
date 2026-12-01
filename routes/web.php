@@ -1474,6 +1474,9 @@ Route::middleware(['auth'])->group(function () {
 // Sales CRM Reg Form — registrations and payments pushed from natdemy-crm
 Route::middleware(['custom.auth'])->prefix('sales-crm')->name('sales-crm.')->group(function () {
     Route::get('/registrations', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'registrations'])->name('registrations.index');
+    Route::get('/registrations/{registration}/details', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'registrationDetails'])->name('registrations.details');
+    Route::post('/registrations/{registration}/approve', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'approveRegistration'])->name('registrations.approve');
+    Route::post('/registrations/{registration}/reject', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'rejectRegistration'])->name('registrations.reject');
     Route::get('/payments', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'payments'])->name('payments.index');
     Route::post('/payments/{payment}/approve', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'approvePayment'])->name('payments.approve');
     Route::post('/payments/{payment}/reject', [App\Http\Controllers\SalesCrm\SalesCrmController::class, 'rejectPayment'])->name('payments.reject');
