@@ -1960,7 +1960,10 @@ class LeadController extends Controller
             $courses[(int) $row->id] = $label;
         });
 
-        $telecallers = User::query()->pluck('name', 'id')->all();
+        $telecallers = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
+            ->get(['id', 'name'])
+            ->pluck('name', 'id')
+            ->all();
 
         $filename = 'leads_export_'.($fromDate ?: 'all').'_to_'.($toDate ?: 'all').'_'.date('Y-m-d_His').'.xlsx';
         $directory = storage_path('app/exports/tmp');

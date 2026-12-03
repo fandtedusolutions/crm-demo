@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         
         $middleware->alias([
             'custom.auth' => \App\Http\Middleware\AuthMiddleware::class,
+            'account.active' => \App\Http\Middleware\RejectBlockedAccount::class,
             'telecaller.tracking' => \App\Http\Middleware\TelecallerTrackingMiddleware::class,
             'super.admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
             'sales.crm.key' => \App\Http\Middleware\SalesCrmApiKey::class,

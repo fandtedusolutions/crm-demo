@@ -113,7 +113,8 @@ class AuthHelper
             return [];
         }
 
-        $query = User::where('team_id', $teamId)
+        $query = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
+            ->where('team_id', $teamId)
             ->where('role_id', 3)
             ->whereNull('deleted_at');
 

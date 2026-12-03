@@ -177,7 +177,8 @@ class Lead extends Model
 
     public function telecaller()
     {
-        return $this->belongsTo(User::class, 'telecaller_id');
+        return $this->belongsTo(User::class, 'telecaller_id')
+            ->withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE);
     }
 
     public function team()

@@ -27,13 +27,20 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->with('role')->first();
+        $user = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)->where('email', $request->email)->with('role')->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid email or password'
             ], 401);
+        }
+
+        if ($message = $user->loginBlockedMessage()) {
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+            ], 403);
         }
 
         $token = $user->createToken('call_api_auth_token')->plainTextToken;

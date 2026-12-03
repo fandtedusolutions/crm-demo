@@ -214,6 +214,13 @@
                         @foreach($telecallers as $telecaller)
                             <option value="{{ $telecaller->id }}" {{ old('telecaller_id', $lead->telecaller_id) == $telecaller->id ? 'selected' : '' }}>{{ $telecaller->name }}</option>
                         @endforeach
+                        @php
+                            $selectedTelecallerId = (int) old('telecaller_id', $lead->telecaller_id);
+                            $telecallerOptionIds = collect($telecallers)->pluck('id')->map(fn ($id) => (int) $id);
+                        @endphp
+                        @if($selectedTelecallerId && !$telecallerOptionIds->contains($selectedTelecallerId))
+                            <option value="{{ $selectedTelecallerId }}" selected>{{ $lead->telecaller->name ?? 'Current Telecaller' }}</option>
+                        @endif
                     </select>
                     <div class="invalid-feedback" id="telecaller_id-error"></div>
                 </div>

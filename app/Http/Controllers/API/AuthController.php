@@ -32,7 +32,7 @@ class AuthController extends Controller
         }
 
         // Find user by email
-        $user = User::where('email', $request->email)->with('role')->first();
+        $user = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)->where('email', $request->email)->with('role')->first();
 
         // Check if user exists and password is correct
         if (!$user || !Hash::check($request->password, $user->password)) {
@@ -40,6 +40,13 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => 'Invalid email or password'
             ], 401);
+        }
+
+        if ($message = $user->loginBlockedMessage()) {
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+            ], 403);
         }
 
         // Generate Sanctum token

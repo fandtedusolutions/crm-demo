@@ -4,8 +4,11 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
 use App\Helpers\AuthHelper;
+use App\Models\User;
 
 class AuthMiddleware
 {
@@ -23,6 +26,17 @@ class AuthMiddleware
         }
 
         $userId = AuthHelper::getUserId();
+
+        $account = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)->find($userId);
+        if ($account && ($blockedMessage = $account->loginBlockedMessage())) {
+            Auth::logout();
+            Session::flush();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->withErrors(['error' => $blockedMessage]);
+        }
 
         // Ensure user is authenticated in Laravel's Auth guard so the sessions table user_id is populated
         if (!\Illuminate\Support\Facades\Auth::check() && $userId) {

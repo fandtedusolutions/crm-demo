@@ -243,7 +243,9 @@ class CallAnalyticsController extends Controller
                 ->pluck('last_telecaller_id')
                 ->filter()
                 ->unique();
-            $telecallerNames = User::whereIn('id', $telecallerIds)
+            $telecallerNames = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
+                ->whereIn('id', $telecallerIds)
+                ->get(['id', 'name'])
                 ->pluck('name', 'id');
 
             return [

@@ -59,7 +59,7 @@ Route::prefix('v1/call')->group(function () {
 
     Route::post('auth/login', [CallApiAuthController::class, 'login']);
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::post('auth/logout', [CallApiAuthController::class, 'logout']);
         Route::get('profile', [CallApiProfileController::class, 'index']);
 
@@ -77,7 +77,7 @@ Route::prefix('v1/natx')->group(function () {
 
     Route::post('auth/login', [NatXApiAuthController::class, 'login']);
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::post('auth/logout', [NatXApiAuthController::class, 'logout']);
         Route::get('profile', [NatXApiProfileController::class, 'index']);
         Route::get('notifications', [NatXApiNotificationController::class, 'index']);
@@ -107,7 +107,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login']);
 
     // Protected routes
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('home', [HomeController::class, 'index']);
         Route::get('marketing-home', [HomeController::class, 'marketingHome']);

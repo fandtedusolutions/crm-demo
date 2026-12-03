@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Models\Team;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use App\Helpers\RoleHelper;
@@ -22,7 +23,8 @@ class TelecallerController extends Controller
         $search = trim((string) $request->input('search', ''));
         $selectedTeamId = $request->filled('team_id') ? (int) $request->team_id : null;
 
-        $query = User::where('role_id', 3)
+        $query = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
+            ->where('role_id', 3)
             ->with(['role', 'team'])
             ->orderBy('name');
 
@@ -146,6 +148,7 @@ class TelecallerController extends Controller
             'is_postsale' => 'nullable|boolean',
             'hide_from_team_lead' => 'nullable|boolean',
             'joining_date' => 'nullable|date',
+            'employment_status' => 'required|in:active,inactive,resigned',
         ]);
 
         if ($validator->fails()) {
@@ -168,7 +171,12 @@ class TelecallerController extends Controller
             'is_postsale' => $request->has('is_postsale') ? 1 : 0,
             'hide_from_team_lead' => ($request->has('is_postsale') && $request->has('hide_from_team_lead')) ? 1 : 0,
             'joining_date' => $request->joining_date,
+            'employment_status' => $request->input('employment_status', User::EMPLOYMENT_ACTIVE),
         ]);
+
+        if (in_array($user->employment_status, [User::EMPLOYMENT_INACTIVE, User::EMPLOYMENT_RESIGNED], true)) {
+            $this->revokeTelecallerAccess($user);
+        }
 
         // If user is marked as team lead and has a team, set them as team lead
         if ($request->has('is_team_lead') && $request->team_id) {
@@ -191,7 +199,7 @@ class TelecallerController extends Controller
             return redirect()->route('dashboard')->with('message_danger', 'Access denied.');
         }
 
-        $edit_data = User::findOrFail($id);
+        $edit_data = $this->findManagedTelecaller($id);
         $teams = Team::all();
         $country_codes = get_country_code();
         return view('admin.telecallers.edit', compact('edit_data', 'teams', 'country_codes'));
@@ -216,6 +224,7 @@ class TelecallerController extends Controller
             'is_postsale' => 'nullable|boolean',
             'hide_from_team_lead' => 'nullable|boolean',
             'joining_date' => 'required|date',
+            'employment_status' => 'required|in:active,inactive,resigned',
         ]);
 
         if ($validator->fails()) {
@@ -223,10 +232,10 @@ class TelecallerController extends Controller
             return redirect()->back()->with('message_danger', $firstError)->withInput();
         }
 
-        $telecaller = User::findOrFail($id);
+        $telecaller = $this->findManagedTelecaller($id);
         
         // Filter only the fields we need
-        $updateData = $request->only(['name', 'email', 'phone', 'code', 'ext_no', 'team_id', 'joining_date']);
+        $updateData = $request->only(['name', 'email', 'phone', 'code', 'ext_no', 'team_id', 'joining_date', 'employment_status']);
         $updateData['is_team_lead'] = $request->has('is_team_lead') ? 1 : 0;
         $updateData['is_senior_manager'] = $request->has('is_senior_manager') ? 1 : 0;
         $updateData['is_b2b'] = $request->has('is_b2b') ? 1 : 0;
@@ -234,6 +243,10 @@ class TelecallerController extends Controller
         $updateData['hide_from_team_lead'] = ($request->has('is_postsale') && $request->has('hide_from_team_lead')) ? 1 : 0;
 
         $telecaller->update($updateData);
+
+        if (in_array($updateData['employment_status'] ?? $telecaller->employment_status, [User::EMPLOYMENT_INACTIVE, User::EMPLOYMENT_RESIGNED], true)) {
+            $this->revokeTelecallerAccess($telecaller);
+        }
 
         // Handle team lead assignment
         if ($request->has('is_team_lead') && $request->team_id) {
@@ -259,7 +272,7 @@ class TelecallerController extends Controller
             return redirect()->route('dashboard')->with('message_danger', 'Access denied.');
         }
 
-        $telecaller = User::findOrFail($id);
+        $telecaller = $this->findManagedTelecaller($id);
         
         // Check if telecaller has leads
         if ($telecaller->leads()->count() > 0) {
@@ -276,7 +289,7 @@ class TelecallerController extends Controller
             return redirect()->route('dashboard')->with('message_danger', 'Access denied.');
         }
 
-        $edit_data = User::findOrFail($id);
+        $edit_data = $this->findManagedTelecaller($id);
         return view('admin.telecallers.change-password', compact('edit_data'));
     }
 
@@ -295,11 +308,29 @@ class TelecallerController extends Controller
             return redirect()->back()->with('message_danger', $firstError)->withInput();
         }
 
-        $telecaller = User::findOrFail($id);
+        $telecaller = $this->findManagedTelecaller($id);
         $telecaller->update([
             'password' => Hash::make($request->password),
         ]);
 
         return redirect()->route('admin.telecallers.index')->with('message_success', 'Password changed successfully!');
+    }
+
+    private function findManagedTelecaller($id): User
+    {
+        return User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
+            ->where('role_id', 3)
+            ->findOrFail($id);
+    }
+
+    private function revokeTelecallerAccess(User $telecaller): void
+    {
+        $telecaller->tokens()->delete();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $telecaller->id)
+                ->delete();
+        }
     }
 }

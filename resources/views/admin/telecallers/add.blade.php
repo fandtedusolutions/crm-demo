@@ -113,6 +113,17 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-12">
+                <div class="mb-3">
+                    <label class="form-label" for="employment_status">Status <span class="text-danger">*</span></label>
+                    <select class="form-select" id="employment_status" name="employment_status" required>
+                        <option value="active" {{ old('employment_status', 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="inactive" {{ old('employment_status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                        <option value="resigned" {{ old('employment_status') === 'resigned' ? 'selected' : '' }}>Resigned/Terminated</option>
+                    </select>
+                    <small class="form-text text-muted d-block">Inactive telecallers are hidden from every list and dropdown, and cannot log in. Resigned/Terminated telecallers cannot log in, but they stay in every dropdown with a Resigned/Terminated label, and their leads remain visible in Leads and Converted Leads.</small>
+                </div>
+            </div>
             <div class="col-md-12" id="hide_from_team_lead_wrap" style="display: none;">
                 <div class="mb-3">
                     <div class="form-check">

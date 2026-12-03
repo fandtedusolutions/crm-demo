@@ -123,7 +123,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge bg-success">Active</span>
+                                    <span class="badge {{ $telecaller->employmentStatusBadgeClass() }}">{{ $telecaller->employmentStatusLabel() }}</span>
                                 </td>
                                 <td>
                                     <a href="javascript:void(0);" class="btn btn-warning btn-sm"

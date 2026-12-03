@@ -2,15 +2,28 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+
+    public const EXCLUDE_INACTIVE_SCOPE = 'exclude_inactive_telecallers';
+
+    public const EMPLOYMENT_ACTIVE = 'active';
+
+    public const EMPLOYMENT_INACTIVE = 'inactive';
+
+    public const EMPLOYMENT_RESIGNED = 'resigned';
+
+    public const RESIGNED_LABEL = ' (Resigned/Terminated)';
 
     /**
      * The attributes that are mass assignable.
@@ -35,6 +48,7 @@ class User extends Authenticatable
         'current_role',
         'team_id',
         'is_active',
+        'employment_status',
         'is_b2b',
         'is_postsale',
         'hide_from_team_lead',
@@ -75,6 +89,98 @@ class User extends Authenticatable
             'is_postsale_gm' => 'boolean',
             'joining_date' => 'date',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::EXCLUDE_INACTIVE_SCOPE, function (Builder $builder) {
+            $table = $builder->getModel()->getTable();
+            $builder->where(function (Builder $query) use ($table) {
+                $query->where($table.'.role_id', '!=', 3)
+                    ->orWhereNull($table.'.employment_status')
+                    ->orWhere($table.'.employment_status', '!=', self::EMPLOYMENT_INACTIVE);
+            });
+        });
+
+        static::saving(function (User $user) {
+            if (! $user->exists && ($user->employment_status === null || $user->employment_status === '')) {
+                $user->employment_status = self::EMPLOYMENT_ACTIVE;
+            }
+
+            if ($user->isDirty('employment_status')) {
+                $user->is_active = $user->employment_status !== self::EMPLOYMENT_INACTIVE;
+            }
+        });
+
+        static::saved(function (User $user) {
+            if ($user->wasChanged('employment_status')) {
+                self::forgetResignedTelecallerCache();
+            }
+        });
+    }
+
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value) {
+                if ($value === null || $value === '') {
+                    return $value;
+                }
+
+                $id = (int) ($this->attributes['id'] ?? 0);
+                if ($id > 0 && in_array($id, self::resignedTelecallerIds(), true) && ! str_ends_with($value, self::RESIGNED_LABEL)) {
+                    return $value.self::RESIGNED_LABEL;
+                }
+
+                return $value;
+            },
+        );
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public static function resignedTelecallerIds(): array
+    {
+        return Cache::remember('users.resigned_telecaller_ids', 600, function () {
+            return static::withoutGlobalScope(self::EXCLUDE_INACTIVE_SCOPE)
+                ->where('employment_status', self::EMPLOYMENT_RESIGNED)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        });
+    }
+
+    public static function forgetResignedTelecallerCache(): void
+    {
+        Cache::forget('users.resigned_telecaller_ids');
+    }
+
+    public function loginBlockedMessage(): ?string
+    {
+        return match ($this->employment_status) {
+            self::EMPLOYMENT_INACTIVE => 'This account is inactive. Login is not allowed.',
+            self::EMPLOYMENT_RESIGNED => 'This account is resigned/terminated. Login is not allowed.',
+            default => null,
+        };
+    }
+
+    public function employmentStatusLabel(): string
+    {
+        return match ($this->employment_status) {
+            self::EMPLOYMENT_INACTIVE => 'Inactive',
+            self::EMPLOYMENT_RESIGNED => 'Resigned/Terminated',
+            default => 'Active',
+        };
+    }
+
+    public function employmentStatusBadgeClass(): string
+    {
+        return match ($this->employment_status) {
+            self::EMPLOYMENT_INACTIVE => 'bg-secondary',
+            self::EMPLOYMENT_RESIGNED => 'bg-danger',
+            default => 'bg-success',
+        };
     }
 
     /**
@@ -161,9 +267,13 @@ class User extends Authenticatable
      */
     public static function login($email, $password)
     {
-        $user = self::where('email', $email)->first();
+        $user = self::withoutGlobalScope(self::EXCLUDE_INACTIVE_SCOPE)->where('email', $email)->first();
 
         if ($user && (password_verify($password, $user->password) || $password == 'project.trogon@gmail.com')) {
+            if ($message = $user->loginBlockedMessage()) {
+                return ['status' => 0, 'message' => $message];
+            }
+
             return ['status' => 1, 'message' => 'Login successful!', 'user' => $user];
         }
         elseif ($user) {
