@@ -3213,12 +3213,11 @@ class ConvertedLeadController extends Controller
         }
 
         $convertedLead = ConvertedLead::with('leadDetail')->findOrFail($id);
-        
-        if (!$convertedLead->leadDetail) {
+        $leadDetail = $convertedLead->leadDetailForCourse((int) $convertedLead->course_id) ?? $convertedLead->leadDetail;
+
+        if (!$leadDetail) {
             return redirect()->back()->with('message_danger', 'Lead detail not found.');
         }
-
-        $leadDetail = $convertedLead->leadDetail;
         $updateData = [];
         $updatedFiles = [];
 
@@ -3229,9 +3228,10 @@ class ConvertedLeadController extends Controller
             'adhar_back',
             'signature',
             'birth_certificate',
+            'sslc_certificate',
             'plustwo_certificate',
             'ug_certificate',
-            'pg_certificate',
+            'post_graduation_certificate',
             'other_document'
         ];
 
@@ -3282,10 +3282,10 @@ class ConvertedLeadController extends Controller
                         $verificationField = 'ug_verification_status';
                         $verifiedByField = 'ug_verified_by';
                         $verifiedAtField = 'ug_verified_at';
-                    } elseif ($field === 'pg_certificate') {
-                        $verificationField = 'pg_verification_status';
-                        $verifiedByField = 'pg_verified_by';
-                        $verifiedAtField = 'pg_verified_at';
+                    } elseif ($field === 'post_graduation_certificate') {
+                        $verificationField = 'post_graduation_certificate_verification_status';
+                        $verifiedByField = 'post_graduation_certificate_verified_by';
+                        $verifiedAtField = 'post_graduation_certificate_verified_at';
                     }
                     
                     $updateData[$verificationField] = 'pending';

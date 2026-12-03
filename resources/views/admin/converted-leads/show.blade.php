@@ -51,6 +51,24 @@
     $leadDetailDobDisplay = ($leadDetail && $leadDetail->date_of_birth)
         ? $leadDetail->date_of_birth->format('d M Y')
         : 'N/A';
+    $documentDetail = $registrationDetail ?? $convertedLead->leadDetail;
+    if ($documentDetail) {
+        $documentDetail->loadMissing([
+            'sslcCertificates' => function ($q) {
+                $q->orderByDesc('id')->limit(30)->with(['verifiedBy:id,name']);
+            },
+            'sslcVerifiedBy:id,name',
+            'plustwoVerifiedBy:id,name',
+            'ugVerifiedBy:id,name',
+            'postGraduationCertificateVerifiedBy:id,name',
+            'passportPhotoVerifiedBy:id,name',
+            'adharFrontVerifiedBy:id,name',
+            'adharBackVerifiedBy:id,name',
+            'signatureVerifiedBy:id,name',
+            'birthCertificateVerifiedBy:id,name',
+            'otherDocumentVerifiedBy:id,name',
+        ]);
+    }
     $__fileMeta = $fileExistenceMeta ?? [];
     $fileExistsOnDisk = function (?string $p) use ($__fileMeta) {
         if (!$p) {
@@ -681,16 +699,17 @@
                                 </div>
                             </div>
                             @endif
-                            <div class="col-12 d-flex justify-content-between align-items-center">
-                                <h6 id="cl-documents" class="text-primary mt-2 mb-0 d-flex align-items-center gap-2"><i class="ti ti-files"></i> Uploaded Documents</h6>
-                                @if($canEditDocuments)
-                                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editDocumentsModal">
-                                        <i class="ti ti-edit me-1"></i> Edit Documents
-                                    </button>
-                                @endif
-                            </div>
+                            <div class="col-12">
+                                <div class="cl-section-head">
+                                    <h6 id="cl-documents" class="text-primary mb-0 d-flex align-items-center gap-2"><i class="ti ti-files"></i> Uploaded Documents</h6>
+                                    @if($canEditDocuments)
+                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editDocumentsModal">
+                                            <i class="ti ti-edit me-1"></i> Edit Documents
+                                        </button>
+                                    @endif
+                                </div>
                             @php
-                                $doc = $convertedLead->leadDetail;
+                                $doc = $documentDetail ?? $convertedLead->leadDetail;
                                 $files = [
                                     'passport_photo' => [
                                         'label' => 'Passport Photo',
@@ -722,11 +741,29 @@
                                         'verified_by_field' => 'birthCertificateVerifiedBy',
                                         'verified_at_field' => 'birth_certificate_verified_at'
                                     ],
+                                    'sslc_certificate' => [
+                                        'label' => 'SSLC Certificate',
+                                        'status_field' => 'sslc_verification_status',
+                                        'verified_by_field' => 'sslcVerifiedBy',
+                                        'verified_at_field' => 'sslc_verified_at'
+                                    ],
                                     'plustwo_certificate' => [
                                         'label' => 'Plus Two Certificate',
                                         'status_field' => 'plustwo_verification_status',
                                         'verified_by_field' => 'plustwoVerifiedBy',
                                         'verified_at_field' => 'plustwo_verified_at'
+                                    ],
+                                    'ug_certificate' => [
+                                        'label' => 'UG Certificate',
+                                        'status_field' => 'ug_verification_status',
+                                        'verified_by_field' => 'ugVerifiedBy',
+                                        'verified_at_field' => 'ug_verified_at'
+                                    ],
+                                    'post_graduation_certificate' => [
+                                        'label' => 'Post-Graduation Certificate',
+                                        'status_field' => 'post_graduation_certificate_verification_status',
+                                        'verified_by_field' => 'postGraduationCertificateVerifiedBy',
+                                        'verified_at_field' => 'post_graduation_certificate_verified_at'
                                     ],
                                     'other_document' => [
                                         'label' => 'Other Document',
@@ -735,10 +772,28 @@
                                         'verified_at_field' => 'other_document_verified_at'
                                     ],
                                 ];
+                                $uploadedFileCount = 0;
+                                foreach ($files as $countField => $countConfig) {
+                                    if (!empty($doc->{$countField})) {
+                                        $uploadedFileCount++;
+                                    }
+                                }
+                                if ($doc && $doc->sslcCertificates) {
+                                    $uploadedFileCount += $doc->sslcCertificates->count();
+                                }
                             @endphp
+                            <div class="row g-3 cl-doc-grid">
+                            @if($uploadedFileCount === 0)
+                                <div class="col-12">
+                                    <div class="text-center text-muted py-4">
+                                        <i class="ti ti-files f-24 d-block mb-1"></i>
+                                        <small>No documents uploaded</small>
+                                    </div>
+                                </div>
+                            @endif
                             @foreach($files as $field => $config)
-                                <div class="col-md-3">
-                                    <label class="form-label text-muted">{{ $config['label'] }}</label>
+                                @continue(empty($doc->$field))
+                                <div class="col-sm-6 col-xl-3">
                                     @php
                                         $path = $doc->$field ?? null;
                                         $exists = $fileExistsOnDisk($path);
@@ -748,10 +803,11 @@
                                         $verifiedBy = $doc->{$config['verified_by_field']} ?? null;
                                         $verifiedAt = $doc->{$config['verified_at_field']} ?? null;
                                     @endphp
-                                    <div class="card p-2">
+                                    <div class="cl-doc-card">
+                                        <div class="cl-doc-label">{{ $config['label'] }}</div>
                                         @if($exists)
                                             @if($isPdf)
-                                                <div class="text-center mb-2">
+                                                <div class="cl-doc-preview">
                                                     <i class="fas fa-file-pdf fa-2x text-danger"></i>
                                                 </div>
                                                 <div class="mb-2">
@@ -765,7 +821,7 @@
                                                         </small>
                                                     @endif
                                                 </div>
-                                                <div class="d-grid gap-1">
+                                                <div class="d-grid gap-1 cl-doc-actions">
                                                     <a href="{{ $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-danger">
                                                         <i class="fas fa-eye me-1"></i> View PDF
                                                     </a>
@@ -774,8 +830,8 @@
                                                     </a>
                                                 </div>
                                             @else
-                                                <a href="{{ $fileUrl }}" target="_blank" class="d-block text-center mb-2">
-                                                    <img src="{{ $fileUrl }}" alt="{{ $config['label'] }}" style="max-width: 100%; max-height: 140px; object-fit: contain;" onerror="this.onerror=null;this.src='{{ asset('assets/img/file.png') }}';">
+                                                <a href="{{ $fileUrl }}" target="_blank" class="cl-doc-preview">
+                                                    <img src="{{ $fileUrl }}" alt="{{ $config['label'] }}" onerror="this.onerror=null;this.src='{{ asset('assets/img/file.png') }}';">
                                                 </a>
                                                 <div class="mb-2">
                                                     <span class="badge bg-{{ $verificationStatus === 'verified' ? 'success' : 'warning' }}">
@@ -788,37 +844,42 @@
                                                         </small>
                                                     @endif
                                                 </div>
-                                                <div class="d-grid">
+                                                <div class="d-grid gap-1 cl-doc-actions">
+                                                    <a href="{{ $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye me-1"></i> View
+                                                    </a>
                                                     <a href="{{ $fileUrl }}" download class="btn btn-sm btn-outline-secondary">
                                                         <i class="ti ti-download me-1"></i> Download
                                                     </a>
                                                 </div>
                                             @endif
                                         @else
-                                            <div class="text-center text-muted py-4">
-                                                <i class="ti ti-file-alert f-24 d-block mb-1"></i>
-                                                <small>File not found</small>
+                                            <div class="cl-doc-preview text-muted">
+                                                <div class="text-center">
+                                                    <i class="ti ti-file-alert f-24 d-block mb-1"></i>
+                                                    <small>File not found</small>
+                                                </div>
                                             </div>
                                         @endif
                                     </div>
                                 </div>
                             @endforeach
                             
-                            <!-- SSLC Certificates Section - Display all certificates from sslc_certificates table -->
                             @if($doc && ($doc->sslcCertificates && $doc->sslcCertificates->count() > 0))
                                 @foreach($doc->sslcCertificates as $index => $certificate)
-                                <div class="col-md-3">
-                                    <label class="form-label text-muted">SSLC Certificate {{ $index + 1 }}</label>
+                                @continue(!empty($doc->sslc_certificate) && $certificate->certificate_path === $doc->sslc_certificate)
+                                <div class="col-sm-6 col-xl-3">
                                     @php
                                         $certPath = $certificate->certificate_path ?? null;
                                         $certExists = $fileExistsOnDisk($certPath);
                                         $certUrl = $certExists ? asset('storage/' . $certPath) : null;
                                         $certIsPdf = $certExists ? \Illuminate\Support\Str::endsWith(strtolower($certPath), '.pdf') : false;
                                     @endphp
-                                    <div class="card p-2">
+                                    <div class="cl-doc-card">
+                                        <div class="cl-doc-label">SSLC Certificate {{ $index + 1 }}</div>
                                         @if($certExists)
                                             @if($certIsPdf)
-                                                <div class="text-center mb-2">
+                                                <div class="cl-doc-preview">
                                                     <i class="fas fa-file-pdf fa-2x text-danger"></i>
                                                 </div>
                                                 <div class="mb-2">
@@ -832,7 +893,7 @@
                                                         </small>
                                                     @endif
                                                 </div>
-                                                <div class="d-grid gap-1">
+                                                <div class="d-grid gap-1 cl-doc-actions">
                                                     <a href="{{ $certUrl }}" target="_blank" class="btn btn-sm btn-outline-danger">
                                                         <i class="fas fa-eye me-1"></i> View PDF
                                                     </a>
@@ -841,8 +902,8 @@
                                                     </a>
                                                 </div>
                                             @else
-                                                <a href="{{ $certUrl }}" target="_blank" class="d-block text-center mb-2">
-                                                    <img src="{{ $certUrl }}" alt="SSLC Certificate {{ $index + 1 }}" style="max-width: 100%; max-height: 140px; object-fit: contain;" onerror="this.onerror=null;this.src='{{ asset('assets/img/file.png') }}';">
+                                                <a href="{{ $certUrl }}" target="_blank" class="cl-doc-preview">
+                                                    <img src="{{ $certUrl }}" alt="SSLC Certificate {{ $index + 1 }}" onerror="this.onerror=null;this.src='{{ asset('assets/img/file.png') }}';">
                                                 </a>
                                                 <div class="mb-2">
                                                     <span class="badge bg-{{ $certificate->verification_status === 'verified' ? 'success' : 'warning' }}">
@@ -855,88 +916,29 @@
                                                         </small>
                                                     @endif
                                                 </div>
-                                                <div class="d-grid">
+                                                <div class="d-grid gap-1 cl-doc-actions">
+                                                    <a href="{{ $certUrl }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye me-1"></i> View
+                                                    </a>
                                                     <a href="{{ $certUrl }}" download class="btn btn-sm btn-outline-secondary">
                                                         <i class="ti ti-download me-1"></i> Download
                                                     </a>
                                                 </div>
                                             @endif
                                         @else
-                                            <div class="text-center text-muted py-4">
-                                                <i class="ti ti-file-alert f-24 d-block mb-1"></i>
-                                                <small>File not found</small>
+                                            <div class="cl-doc-preview text-muted">
+                                                <div class="text-center">
+                                                    <i class="ti ti-file-alert f-24 d-block mb-1"></i>
+                                                    <small>File not found</small>
+                                                </div>
                                             </div>
                                         @endif
                                     </div>
                                 </div>
                                 @endforeach
                             @endif
-                            
-                            <!-- Legacy SSLC Certificate from leads_details table (if exists) -->
-                            @if($doc && $doc->sslc_certificate)
-                                <div class="col-md-3">
-                                    <label class="form-label text-muted">SSLC Certificate (Legacy)</label>
-                                    @php
-                                        $legacyPath = $doc->sslc_certificate ?? null;
-                                        $legacyExists = $fileExistsOnDisk($legacyPath);
-                                        $legacyUrl = $legacyExists ? asset('storage/' . $legacyPath) : null;
-                                        $legacyIsPdf = $legacyExists ? \Illuminate\Support\Str::endsWith(strtolower($legacyPath), '.pdf') : false;
-                                    @endphp
-                                    <div class="card p-2">
-                                        @if($legacyExists)
-                                            @if($legacyIsPdf)
-                                                <div class="text-center mb-2">
-                                                    <i class="fas fa-file-pdf fa-2x text-danger"></i>
-                                                </div>
-                                                <div class="mb-2">
-                                                    <span class="badge bg-{{ $doc->sslc_verification_status === 'verified' ? 'success' : 'warning' }}">
-                                                        {{ ucfirst($doc->sslc_verification_status ?? 'pending') }}
-                                                    </span>
-                                                    @if($doc->sslc_verified_at)
-                                                        <small class="text-muted d-block mt-1">
-                                                            Verified by: {{ optional($doc->sslcVerifiedBy)->name ?? 'Unknown' }}<br>
-                                                            Date: {{ $doc->sslc_verified_at->format('M d, Y') }}
-                                                        </small>
-                                                    @endif
-                                                </div>
-                                                <div class="d-grid gap-1">
-                                                    <a href="{{ $legacyUrl }}" target="_blank" class="btn btn-sm btn-outline-danger">
-                                                        <i class="fas fa-eye me-1"></i> View PDF
-                                                    </a>
-                                                    <a href="{{ $legacyUrl }}" download class="btn btn-sm btn-outline-secondary">
-                                                        <i class="ti ti-download me-1"></i> Download
-                                                    </a>
-                                                </div>
-                                            @else
-                                                <a href="{{ $legacyUrl }}" target="_blank" class="d-block text-center mb-2">
-                                                    <img src="{{ $legacyUrl }}" alt="SSLC Certificate" style="max-width: 100%; max-height: 140px; object-fit: contain;" onerror="this.onerror=null;this.src='{{ asset('assets/img/file.png') }}';">
-                                                </a>
-                                                <div class="mb-2">
-                                                    <span class="badge bg-{{ $doc->sslc_verification_status === 'verified' ? 'success' : 'warning' }}">
-                                                        {{ ucfirst($doc->sslc_verification_status ?? 'pending') }}
-                                                    </span>
-                                                    @if($doc->sslc_verified_at)
-                                                        <small class="text-muted d-block mt-1">
-                                                            Verified by: {{ optional($doc->sslcVerifiedBy)->name ?? 'Unknown' }}<br>
-                                                            Date: {{ $doc->sslc_verified_at->format('M d, Y') }}
-                                                        </small>
-                                                    @endif
-                                                </div>
-                                                <div class="d-grid">
-                                                    <a href="{{ $legacyUrl }}" download class="btn btn-sm btn-outline-secondary">
-                                                        <i class="ti ti-download me-1"></i> Download
-                                                    </a>
-                                                </div>
-                                            @endif
-                                        @else
-                                            <div class="text-center text-muted py-4">
-                                                <i class="ti ti-file-alert f-24 d-block mb-1"></i>
-                                                <small>File not found</small>
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            @endif
+                            </div>
+                            </div>
                             @endif
                         </div>
                     </div>
@@ -1208,16 +1210,17 @@
                     </div>
                     <div class="row g-3">
                         @php
-                            $doc = $convertedLead->leadDetail;
+                            $doc = $documentDetail ?? $convertedLead->leadDetail;
                             $editFiles = [
                                 'passport_photo' => ['label' => 'Passport Photo', 'field' => 'passport_photo'],
                                 'adhar_front' => ['label' => 'Aadhar Front', 'field' => 'adhar_front'],
                                 'adhar_back' => ['label' => 'Aadhar Back', 'field' => 'adhar_back'],
                                 'signature' => ['label' => 'Signature', 'field' => 'signature'],
                                 'birth_certificate' => ['label' => 'Birth Certificate', 'field' => 'birth_certificate'],
+                                'sslc_certificate' => ['label' => 'SSLC Certificate', 'field' => 'sslc_certificate'],
                                 'plustwo_certificate' => ['label' => 'Plus Two Certificate', 'field' => 'plustwo_certificate'],
                                 'ug_certificate' => ['label' => 'UG Certificate', 'field' => 'ug_certificate'],
-                                'pg_certificate' => ['label' => 'PG Certificate', 'field' => 'pg_certificate'],
+                                'post_graduation_certificate' => ['label' => 'Post-Graduation Certificate', 'field' => 'post_graduation_certificate'],
                                 'other_document' => ['label' => 'Other Document', 'field' => 'other_document'],
                             ];
                         @endphp
@@ -1416,6 +1419,57 @@
     background: #ecfeff;
     color: #0f766e;
     font-weight: 600;
+}
+.cl-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.35rem 0 0.85rem;
+}
+.cl-section-head h6 {
+    flex: 1;
+    margin-bottom: 0;
+}
+.cl-doc-grid > [class*="col-"] {
+    background: transparent !important;
+}
+.cl-doc-card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #e8eefc;
+    border-radius: 14px;
+    padding: 0.85rem;
+}
+.cl-doc-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 0.55rem;
+}
+.cl-doc-preview {
+    height: 148px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.65rem;
+    background: #f8fafc;
+    border-radius: 10px;
+    overflow: hidden;
+    text-decoration: none;
+}
+.cl-doc-preview img {
+    max-width: 100%;
+    max-height: 148px;
+    object-fit: contain;
+}
+.cl-doc-card .cl-doc-actions {
+    margin-top: auto;
 }
 .cl-show-page .card.p-2 {
     border: 1px solid #e8eefc;

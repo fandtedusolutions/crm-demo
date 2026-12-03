@@ -13,11 +13,20 @@ class ConvertedLeadShowFileHelper
     public static function publicExistenceMap(ConvertedLead $convertedLead): array
     {
         $paths = [];
-        $doc = $convertedLead->leadDetail;
-        if ($doc) {
+        $docs = [];
+        if ($convertedLead->leadDetail) {
+            $docs[$convertedLead->leadDetail->getKey()] = $convertedLead->leadDetail;
+        }
+        if ($convertedLead->course_id) {
+            $courseDetail = $convertedLead->leadDetailForCourse((int) $convertedLead->course_id);
+            if ($courseDetail) {
+                $docs[$courseDetail->getKey()] = $courseDetail;
+            }
+        }
+        foreach ($docs as $doc) {
             foreach ([
                 'passport_photo', 'adhar_front', 'adhar_back', 'signature', 'birth_certificate',
-                'plustwo_certificate', 'ug_certificate', 'pg_certificate', 'other_document', 'sslc_certificate',
+                'plustwo_certificate', 'ug_certificate', 'post_graduation_certificate', 'other_document', 'sslc_certificate',
             ] as $field) {
                 if (! empty($doc->{$field})) {
                     $paths[] = $doc->{$field};
