@@ -11,6 +11,8 @@ class ExportProgress
 
     public const UNCONVERTED_LEADS = 'unconverted-leads';
 
+    public const LEADS = 'leads';
+
     public const TELECALLER_WISE = 'telecaller-wise-report';
 
     public const CALL_LOGS = 'call-logs';
@@ -23,6 +25,7 @@ class ExportProgress
         return [
             self::CONVERTED_LEADS,
             self::UNCONVERTED_LEADS,
+            self::LEADS,
             self::TELECALLER_WISE,
             self::CALL_LOGS,
         ];
@@ -55,6 +58,7 @@ class ExportProgress
         return match ($key) {
             self::CONVERTED_LEADS => 'converted_leads_'.$date.'.xlsx',
             self::UNCONVERTED_LEADS => 'unconverted_leads_'.$date.'.xlsx',
+            self::LEADS => 'leads_'.$date.'.xlsx',
             self::TELECALLER_WISE => 'telecaller_wise_report_'.$date.'.xlsx',
             self::CALL_LOGS => 'call_logs_'.$date.'.xlsx',
             default => $key.'.xlsx',
@@ -66,6 +70,7 @@ class ExportProgress
         return match ($key) {
             self::CONVERTED_LEADS => 'exports:converted-leads',
             self::UNCONVERTED_LEADS => 'exports:unconverted-leads',
+            self::LEADS => 'exports:leads',
             self::TELECALLER_WISE => 'exports:telecaller-wise-report',
             self::CALL_LOGS => 'exports:call-logs',
             default => '',

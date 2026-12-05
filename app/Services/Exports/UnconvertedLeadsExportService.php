@@ -117,16 +117,35 @@ class UnconvertedLeadsExportService
      */
     public function exportAll(): string
     {
+        $key = ExportProgress::LEADS;
+        ExportProgress::ensureWritableDirectory(ExportProgress::directory());
+        ExportProgress::ensureWritableDirectory(dirname(ExportProgress::statusPath($key)));
+        $this->guardAlreadyRunning($key);
+
+        ExportProgress::update($key, [
+            'status' => 'processing',
+            'percent' => 0,
+            'processed' => 0,
+            'message' => 'Counting leads…',
+            'pid' => getmypid(),
+            'started_at' => now()->toDateTimeString(),
+            'finished_at' => null,
+            'error' => null,
+        ]);
+        $this->registerFailureHandler($key);
+
+        try {
         @ini_set('memory_limit', '1024M');
         set_time_limit(0);
 
-        $directory = storage_path('app/exports');
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
-        $path = $directory.'/leads.xlsx';
+        $path = ExportProgress::filePath($key);
         $total = Lead::query()->count();
+        ExportProgress::update($key, [
+            'total' => $total,
+            'percent' => $total === 0 ? 90 : 1,
+            'message' => 'Writing '.$total.' leads, including converted leads…',
+        ]);
+
         $writer = new StreamingXlsxWriter($path);
         $writer->open();
         $writer->addRow(['Leads (full list, including converted)']);
@@ -155,16 +174,44 @@ class UnconvertedLeadsExportService
                 'plusTwoFollowUpQuestionnaire:id,lead_id,created_at',
                 'latestReasonActivity',
             ])
-            ->chunkById(250, function ($leads) use ($writer, &$serial) {
+            ->chunkById(250, function ($leads) use ($writer, &$serial, $total, $key) {
                 foreach ($leads as $lead) {
                     $serial++;
                     $writer->addRow(LeadListExportRow::map($lead, $serial));
                 }
+
+                $percent = $total > 0 ? (int) floor(($serial / $total) * 99) : 99;
+                ExportProgress::update($key, [
+                    'processed' => $serial,
+                    'total' => $total,
+                    'percent' => max(1, min(99, $percent)),
+                    'message' => 'Writing leads '.$serial.' of '.$total,
+                ]);
             });
 
         $writer->close();
 
+        ExportProgress::update($key, [
+            'status' => 'completed',
+            'percent' => 100,
+            'processed' => $serial,
+            'total' => $total,
+            'message' => 'Excel file is ready to download.',
+            'finished_at' => now()->toDateTimeString(),
+            'error' => null,
+        ]);
+
         return $path;
+        } catch (Throwable $exception) {
+            ExportProgress::update($key, [
+                'status' => 'failed',
+                'message' => 'Export failed.',
+                'error' => $exception->getMessage(),
+                'finished_at' => now()->toDateTimeString(),
+            ]);
+
+            throw $exception;
+        }
     }
 
     private function guardAlreadyRunning(string $key): void

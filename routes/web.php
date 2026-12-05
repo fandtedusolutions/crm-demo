@@ -811,9 +811,11 @@ Route::middleware(['custom.auth', 'telecaller.tracking'])->group(function () {
 
         // Background Excel exports (files stored on the server, progress polled from the page)
         Route::get('/background-exports', [App\Http\Controllers\BackgroundExportController::class, 'index'])->name('background-exports.index');
-        Route::get('/background-exports/{key}/status', [App\Http\Controllers\BackgroundExportController::class, 'status'])->name('background-exports.status')->where('key', 'converted-leads|unconverted-leads|telecaller-wise-report|call-logs');
-        Route::post('/background-exports/{key}/start', [App\Http\Controllers\BackgroundExportController::class, 'start'])->name('background-exports.start')->where('key', 'converted-leads|unconverted-leads|telecaller-wise-report|call-logs');
-        Route::get('/background-exports/{key}/download', [App\Http\Controllers\BackgroundExportController::class, 'download'])->name('background-exports.download')->where('key', 'converted-leads|unconverted-leads|telecaller-wise-report|call-logs');
+        Route::get('/background-exports/{key}/status', [App\Http\Controllers\BackgroundExportController::class, 'status'])->name('background-exports.status')->where('key', 'converted-leads|unconverted-leads|leads|telecaller-wise-report|call-logs');
+        Route::post('/background-exports/{key}/start', [App\Http\Controllers\BackgroundExportController::class, 'start'])->name('background-exports.start')->where('key', 'converted-leads|unconverted-leads|leads|telecaller-wise-report|call-logs');
+        Route::get('/background-exports/{key}/download', [App\Http\Controllers\BackgroundExportController::class, 'download'])->name('background-exports.download')->where('key', 'converted-leads|unconverted-leads|leads|telecaller-wise-report|call-logs');
+
+        Route::get('/leads-export', [App\Http\Controllers\BackgroundExportController::class, 'leadsExportPage'])->name('leads.export-page');
 
         // Dedicated Converted Leads Export & Download page
         Route::get('/converted-leads-export', [App\Http\Controllers\BackgroundExportController::class, 'convertedLeadsPage'])->name('converted-leads.export-page');

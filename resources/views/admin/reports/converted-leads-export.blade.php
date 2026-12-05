@@ -1,6 +1,6 @@
 @extends('layouts.mantis')
 
-@section('title', 'Converted Leads Export')
+@section('title', $export['page_title'] ?? 'Converted Leads Export')
 
 @section('content')
 <div class="page-header">
@@ -10,17 +10,17 @@
                 <div class="page-header-title">
                     <h5 class="m-b-10 d-flex align-items-center gap-2">
                         <i class="ti ti-file-spreadsheet text-success fs-2"></i>
-                        <span>Converted Leads Export</span>
+                        <span>{{ $export['page_title'] ?? 'Converted Leads Export' }}</span>
                     </h5>
                     <p class="m-b-0 text-muted">
-                        Export the complete converted leads details from the converted-leads page directly into an Excel (.xlsx) file on the server.
+                        {{ $export['description'] ?? 'Export the complete converted leads details from the converted-leads page directly into an Excel (.xlsx) file on the server.' }}
                     </p>
                 </div>
             </div>
             <div class="col-md-5">
                 <ul class="breadcrumb d-flex justify-content-md-end mb-0">
                     <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
-                    <li class="breadcrumb-item"><a href="{{ route('admin.converted-leads.index') }}">Converted Leads</a></li>
+                    <li class="breadcrumb-item"><a href="{{ $export['breadcrumb_url'] ?? route('admin.converted-leads.index') }}">{{ $export['breadcrumb'] ?? 'Converted Leads' }}</a></li>
                     <li class="breadcrumb-item active">Export & Download</li>
                 </ul>
             </div>
@@ -50,8 +50,8 @@
                         <i class="ti ti-database-export fs-3"></i>
                     </span>
                     <div>
-                        <h5 class="mb-0 fw-bold">Converted Leads Excel File</h5>
-                        <small class="text-muted">Includes all fields, student details, academic & support verifications, and finance information</small>
+                        <h5 class="mb-0 fw-bold">{{ $export['file_title'] ?? 'Converted Leads Excel File' }}</h5>
+                        <small class="text-muted">{{ $export['file_subtitle'] ?? 'Includes all fields, student details, academic and support verifications, and finance information' }}</small>
                     </div>
                 </div>
                 <div>
@@ -109,7 +109,7 @@
                            class="btn btn-success btn-lg export-download px-4 {{ empty($status['file_ready']) ? 'd-none' : '' }}"
                            id="downloadExcelBtn">
                             <i class="ti ti-download me-2 fs-4 align-middle"></i>
-                            <span class="align-middle fw-semibold">Download Converted Leads Excel</span>
+                            <span class="align-middle fw-semibold">{{ $export['download_label'] ?? 'Download Converted Leads Excel' }}</span>
                         </a>
 
                         <button type="button" class="btn btn-outline-primary btn-lg export-start px-3" {{ $isRunning ? 'disabled' : '' }}>

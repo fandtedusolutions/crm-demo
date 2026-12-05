@@ -88,6 +88,35 @@ class BackgroundExportController extends Controller
         return view('admin.reports.converted-leads-export', compact('export'));
     }
 
+    public function leadsExportPage()
+    {
+        $this->denyUnlessAllowed(ExportProgress::LEADS);
+
+        $key = ExportProgress::LEADS;
+        $status = ExportProgress::present($key);
+        if (($status['status'] ?? 'idle') === 'idle' && ! empty($status['file_ready'])) {
+            $status['status'] = 'completed';
+            $status['percent'] = 100;
+            $status['message'] = 'Excel file is ready to download.';
+        }
+
+        $export = [
+            'key' => $key,
+            'title' => 'Leads Export',
+            'page_title' => 'Leads Export',
+            'description' => 'Every lead from the start of the project, including converted leads. The Converted column shows Yes or No.',
+            'file_title' => 'Leads and Converted Leads Excel File',
+            'file_subtitle' => 'Same columns as the leads list, with a Converted column for leads that have already been converted.',
+            'download_label' => 'Download Leads Excel',
+            'command' => 'php artisan '.ExportProgress::command($key),
+            'breadcrumb' => 'Leads',
+            'breadcrumb_url' => route('leads.index'),
+            'status' => $status,
+        ];
+
+        return view('admin.reports.converted-leads-export', compact('export'));
+    }
+
     private function denyUnlessAllowed(?string $key = null): void
     {
         if ($key !== null && ! ExportProgress::isValidKey($key)) {
@@ -102,7 +131,7 @@ class BackgroundExportController extends Controller
             return;
         }
 
-        if (in_array($key, [ExportProgress::CONVERTED_LEADS, ExportProgress::UNCONVERTED_LEADS], true) && ! $this->canExportLeads()) {
+        if (in_array($key, [ExportProgress::CONVERTED_LEADS, ExportProgress::UNCONVERTED_LEADS, ExportProgress::LEADS], true) && ! $this->canExportLeads()) {
             abort(403, 'Access denied.');
         }
 
@@ -134,6 +163,12 @@ class BackgroundExportController extends Controller
                 'title' => 'Converted Leads',
                 'description' => 'Every converted lead from project start to today with full registration, academic, support, finance, course, batch, faculty and payment details.',
                 'command' => 'php artisan exports:converted-leads',
+                'allowed' => $this->canExportLeads(),
+            ],
+            ExportProgress::LEADS => [
+                'title' => 'Leads and Converted Leads',
+                'description' => 'Every lead from project start, including converted leads. The Converted column marks which rows have been converted.',
+                'command' => 'php artisan exports:leads',
                 'allowed' => $this->canExportLeads(),
             ],
             ExportProgress::UNCONVERTED_LEADS => [
