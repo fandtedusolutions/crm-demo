@@ -39,6 +39,7 @@ class LeadListExportRow
             'Marketing Remarks',
             'Date',
             'Time',
+            'Converted',
         ];
     }
 
@@ -72,6 +73,7 @@ class LeadListExportRow
             self::text($lead->marketing_remarks),
             $lead->created_at ? $lead->created_at->format('M d, Y') : '-',
             $lead->created_at ? $lead->created_at->format('h:i A') : '-',
+            ((int) ($lead->is_converted ?? 0) === 1) ? 'Yes' : 'No',
         ];
     }
 

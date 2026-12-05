@@ -112,6 +112,61 @@ class UnconvertedLeadsExportService
         }
     }
 
+    /**
+     * Every lead, including converted ones, in the same column layout.
+     */
+    public function exportAll(): string
+    {
+        @ini_set('memory_limit', '1024M');
+        set_time_limit(0);
+
+        $directory = storage_path('app/exports');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        $path = $directory.'/leads.xlsx';
+        $total = Lead::query()->count();
+        $writer = new StreamingXlsxWriter($path);
+        $writer->open();
+        $writer->addRow(['Leads (full list, including converted)']);
+        $writer->addRow(['Period', 'From project start to '.now()->format('d-m-Y h:i A'), 'Total leads', (string) $total]);
+        $writer->addRow([]);
+        $writer->addRow(LeadListExportRow::headings(), true);
+
+        $serial = 0;
+        Lead::query()
+            ->select([
+                'id', 'title', 'code', 'phone', 'email', 'lead_status_id', 'lead_source_id',
+                'course_id', 'telecaller_id', 'team_id', 'place', 'rating', 'interest_status',
+                'followup_date', 'remarks', 'marketing_remarks', 'is_converted', 'created_at',
+                'gender', 'age', 'whatsapp', 'whatsapp_code', 'qualification', 'country_id',
+                'address', 'first_created_at', 'is_b2b',
+            ])
+            ->with([
+                'leadStatus:id,title',
+                'leadSource:id,title',
+                'course:id,title',
+                'telecaller:id,name,team_id',
+                'telecaller.team:id,name',
+                'team:id,name',
+                'studentDetails.course:id,title',
+                'studentDetails.sslcCertificates:id,lead_detail_id,verification_status',
+                'plusTwoFollowUpQuestionnaire:id,lead_id,created_at',
+                'latestReasonActivity',
+            ])
+            ->chunkById(250, function ($leads) use ($writer, &$serial) {
+                foreach ($leads as $lead) {
+                    $serial++;
+                    $writer->addRow(LeadListExportRow::map($lead, $serial));
+                }
+            });
+
+        $writer->close();
+
+        return $path;
+    }
+
     private function guardAlreadyRunning(string $key): void
     {
         $current = ExportProgress::read($key);
