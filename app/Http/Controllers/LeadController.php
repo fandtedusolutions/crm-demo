@@ -17,6 +17,7 @@ use App\Models\PlusTwoFollowUpQuestionnaire;
 use App\Helpers\AuthHelper;
 use App\Helpers\PhoneNumberHelper;
 use App\Helpers\RoleHelper;
+use App\Support\LeadListExportRow;
 use App\Support\StreamingXlsxWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -229,7 +230,7 @@ class LeadController extends Controller
         $query = Lead::select([
             'id', 'title', 'code', 'phone', 'email', 'lead_status_id', 'lead_source_id', 
             'course_id', 'telecaller_id', 'team_id', 'place', 'rating', 'interest_status', 
-            'followup_date', 'remarks', 'is_converted', 'created_at', 'updated_at',
+            'followup_date', 'remarks', 'marketing_remarks', 'is_converted', 'created_at', 'updated_at',
             'gender', 'age', 'whatsapp', 'whatsapp_code', 'qualification', 'country_id', 
             'address', 'first_created_at', 'is_b2b', 'is_postsale'
         ])
@@ -1928,7 +1929,9 @@ class LeadController extends Controller
         DB::disableQueryLog();
 
         $query = $this->buildLeadsQuery($request);
-        $query->setEagerLoads([]);
+        $query->with([
+            'studentDetails.course:id,title',
+        ]);
 
         $fromDate = null;
         $toDate = null;
@@ -1936,34 +1939,6 @@ class LeadController extends Controller
             $fromDate = $request->get('date_from', now()->subDays(7)->format('Y-m-d'));
             $toDate = $request->get('date_to', now()->format('Y-m-d'));
         }
-
-        $statuses = [];
-        LeadStatus::withTrashed()->get(['id', 'title'])->each(function (LeadStatus $row) use (&$statuses) {
-            $statuses[(int) $row->id] = trim((string) ($row->title ?? ''));
-        });
-
-        $sources = [];
-        LeadSource::withTrashed()->get(['id', 'title', 'description'])->each(function (LeadSource $row) use (&$sources) {
-            $label = trim((string) ($row->title ?? ''));
-            if ($label === '') {
-                $label = trim((string) ($row->description ?? ''));
-            }
-            $sources[(int) $row->id] = $label;
-        });
-
-        $courses = [];
-        Course::withTrashed()->get(['id', 'title', 'code'])->each(function (Course $row) use (&$courses) {
-            $label = trim((string) ($row->title ?? ''));
-            if ($label === '') {
-                $label = trim((string) ($row->code ?? ''));
-            }
-            $courses[(int) $row->id] = $label;
-        });
-
-        $telecallers = User::withoutGlobalScope(User::EXCLUDE_INACTIVE_SCOPE)
-            ->get(['id', 'name'])
-            ->pluck('name', 'id')
-            ->all();
 
         $filename = 'leads_export_'.($fromDate ?: 'all').'_to_'.($toDate ?: 'all').'_'.date('Y-m-d_His').'.xlsx';
         $directory = storage_path('app/exports/tmp');
@@ -1975,40 +1950,13 @@ class LeadController extends Controller
         try {
             $writer = new StreamingXlsxWriter($path);
             $writer->open();
-            $writer->addRow([
-                'S.No', 'Created At', 'Name', 'Phone', 'Email', 'Status', 'Interest', 'Rating',
-                'Source', 'Course', 'Telecaller', 'Place', 'Followup Date', 'Remarks', 'Date', 'Time',
-            ], true);
+            $writer->addRow(LeadListExportRow::headings(), true);
 
             $serial = 0;
-            $query->reorder()->chunkById(1000, function ($leads) use ($writer, &$serial, $statuses, $sources, $courses, $telecallers) {
+            $query->reorder()->chunkById(250, function ($leads) use ($writer, &$serial) {
                 foreach ($leads as $lead) {
                     $serial++;
-                    $interest = $lead->interest_status
-                        ? ((int) $lead->interest_status === 1 ? 'Hot' : ((int) $lead->interest_status === 2 ? 'Warm' : 'Cold'))
-                        : 'Not Set';
-                    $phone = ($lead->phone === null || $lead->phone === '')
-                        ? '-'
-                        : (($lead->code !== null && $lead->code !== '') ? ($lead->code.$lead->phone) : $lead->phone);
-
-                    $writer->addRow([
-                        (string) $serial,
-                        $lead->created_at ? $lead->created_at->format('d-m-Y h:i A') : '-',
-                        $lead->title ?: '-',
-                        $phone,
-                        $lead->email ?: '-',
-                        $statuses[(int) $lead->lead_status_id] ?? '-',
-                        $interest,
-                        $lead->rating ? ($lead->rating.'/10') : 'Not Rated',
-                        $sources[(int) $lead->lead_source_id] ?? '-',
-                        $courses[(int) $lead->course_id] ?? '-',
-                        $telecallers[(int) $lead->telecaller_id] ?? 'Unassigned',
-                        $lead->place ?: '-',
-                        $lead->followup_date ? $lead->followup_date->format('M d, Y') : '-',
-                        $lead->remarks ?: '-',
-                        $lead->created_at ? $lead->created_at->format('M d, Y') : '-',
-                        $lead->created_at ? $lead->created_at->format('h:i A') : '-',
-                    ]);
+                    $writer->addRow(LeadListExportRow::map($lead, $serial));
                 }
             }, 'id');
 

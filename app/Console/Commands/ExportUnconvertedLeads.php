@@ -24,7 +24,9 @@ class ExportUnconvertedLeads extends Command
             return self::FAILURE;
         }
 
+        $path = \App\Services\Exports\ExportProgress::filePath(\App\Services\Exports\ExportProgress::UNCONVERTED_LEADS);
         $this->info('Unconverted leads Excel file is ready.');
+        $this->line($path);
 
         return self::SUCCESS;
     }
