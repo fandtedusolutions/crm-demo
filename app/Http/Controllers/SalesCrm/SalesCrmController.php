@@ -38,69 +38,40 @@ class SalesCrmController extends Controller
             return $this->denied();
         }
 
-        $statusMap = [
-            'pending' => SalesCrmRegistration::STATUS_PENDING,
-            'approved' => SalesCrmRegistration::STATUS_APPROVED,
-            'rejected' => SalesCrmRegistration::STATUS_REJECTED,
+        $filters = [
+            'date_from' => (string) $request->query('date_from', ''),
+            'date_to' => (string) $request->query('date_to', ''),
+            'lead_status' => trim((string) $request->query('lead_status', '')),
+            'lead_source' => trim((string) $request->query('lead_source', '')),
+            'course_id' => (int) $request->query('course_id', 0),
+            'telecaller' => trim((string) $request->query('telecaller', '')),
+            'rating' => (string) $request->query('rating', ''),
+            'registration_status' => (string) $request->query('registration_status', 'pending'),
+            'search_key' => trim((string) $request->query('search_key', '')),
         ];
-        $registrationStatus = (string) $request->query('registration_status', '');
-        $search = trim((string) $request->query('search_key', ''));
-        $fromDate = (string) $request->query('date_from', '');
-        $toDate = (string) $request->query('date_to', '');
-        $courseId = (int) $request->query('course_id', 0);
-        $salesUser = trim((string) $request->query('sales_user', ''));
 
-        $query = SalesCrmRegistration::query()
-            ->with(['course:id,title', 'batch:id,title', 'convertedLead:id,sales_crm_registration_id,converted_at', 'reviewer:id,name'])
-            ->latest('submitted_at')
-            ->latest('id');
+        // Same as the reference page: converted leads are not listed here, they move to "Converted leads".
+        $listed = SalesCrmRegistration::query()->notConverted();
 
-        if (isset($statusMap[$registrationStatus])) {
-            $query->where('status', $statusMap[$registrationStatus]);
-        }
-
-        if ($courseId > 0) {
-            $query->where('course_id', $courseId);
-        }
-
-        if ($salesUser !== '') {
-            $query->where('sales_user_name', $salesUser);
-        }
-
-        if ($fromDate !== '') {
-            $query->whereDate('submitted_at', '>=', $fromDate);
-        }
-
-        if ($toDate !== '') {
-            $query->whereDate('submitted_at', '<=', $toDate);
-        }
-
-        if ($search !== '') {
-            $query->where(function ($builder) use ($search) {
-                $builder->where('student_name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('lead_code', 'like', "%{$search}%");
-            });
-        }
+        $registrations = (clone $listed)
+            ->with(['course:id,title', 'reviewer:id,name'])
+            ->filter($filters)
+            ->orderByDesc('id')
+            ->get();
 
         return view('sales-crm.registrations.index', [
-            'registrations' => $query->paginate(25)->withQueryString(),
-            'registrationStatus' => $registrationStatus,
-            'search' => $search,
-            'fromDate' => $fromDate,
-            'toDate' => $toDate,
-            'courseId' => $courseId,
-            'salesUser' => $salesUser,
-            'courses' => \App\Models\Course::query()->orderBy('title')->get(['id', 'title']),
-            'salesUsers' => SalesCrmRegistration::query()->whereNotNull('sales_user_name')->distinct()->orderBy('sales_user_name')->pluck('sales_user_name'),
+            'registrations' => $registrations,
+            'filters' => $filters,
             'counts' => [
-                'all' => SalesCrmRegistration::count(),
-                'pending' => SalesCrmRegistration::where('status', SalesCrmRegistration::STATUS_PENDING)->count(),
-                'approved' => SalesCrmRegistration::where('status', SalesCrmRegistration::STATUS_APPROVED)->count(),
-                'rejected' => SalesCrmRegistration::where('status', SalesCrmRegistration::STATUS_REJECTED)->count(),
+                'pending' => (clone $listed)->where('status', SalesCrmRegistration::STATUS_PENDING)->count(),
+                'rejected' => (clone $listed)->where('status', SalesCrmRegistration::STATUS_REJECTED)->count(),
+                'approved' => (clone $listed)->where('status', SalesCrmRegistration::STATUS_APPROVED)->count(),
                 'payments_pending' => SalesCrmPayment::where('status', SalesCrmPayment::STATUS_PENDING)->count(),
             ],
+            'leadStatuses' => SalesCrmRegistration::query()->whereNotNull('lead_status_title')->distinct()->orderBy('lead_status_title')->pluck('lead_status_title'),
+            'leadSources' => SalesCrmRegistration::query()->whereNotNull('lead_source_title')->distinct()->orderBy('lead_source_title')->pluck('lead_source_title'),
+            'telecallers' => SalesCrmRegistration::query()->whereNotNull('sales_user_name')->distinct()->orderBy('sales_user_name')->pluck('sales_user_name'),
+            'courses' => \App\Models\Course::query()->orderBy('title')->get(['id', 'title']),
             'convertBase' => rtrim((string) config('services.sales_crm.app_url'), '/'),
         ]);
     }

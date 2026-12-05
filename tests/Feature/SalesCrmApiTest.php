@@ -87,6 +87,7 @@ class SalesCrmApiTest extends TestCase
 
         (require database_path('migrations/2026_12_01_100000_create_sales_crm_tables.php'))->up();
         (require database_path('migrations/2026_12_03_100000_add_review_fields_to_sales_crm_registrations.php'))->up();
+        (require database_path('migrations/2026_12_04_100000_add_lead_snapshot_to_sales_crm_registrations.php'))->up();
     }
 
     protected function tearDown(): void
@@ -247,5 +248,143 @@ class SalesCrmApiTest extends TestCase
         // Approved payments are locked against further changes.
         $payment->update(['status' => SalesCrmPayment::STATUS_APPROVED]);
         $this->api('POST', '/api/v1/sales-crm/payments', $paymentPayload)->assertStatus(409);
+    }
+
+    private function registrationPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'natdemy_lead_id' => 310,
+            'lead_code' => 'LD310',
+            'student_name' => 'Meera',
+            'phone' => '9000000310',
+            'email' => 'meera@example.com',
+            'course_title' => 'Data Science',
+            'status' => 'Pending',
+            'sales_user_name' => 'Asha',
+            'submitted_at' => '2026-12-01 10:00:00',
+            'status_updated_at' => '2026-12-01 10:00:00',
+            'gender' => 'female',
+            'age' => 24,
+            'place' => 'Kochi',
+            'rating' => 7,
+            'interest_status' => 'hot',
+            'lead_status_title' => 'Hot Follow up',
+            'lead_source_title' => 'Instagram',
+            'followup_date' => '2026-12-10',
+            'remarks' => 'Wants weekend batch',
+            'last_reason' => 'Asked for fee details',
+            'last_reason_at' => '2026-12-02 11:00:00',
+            'lead_created_at' => '2026-12-01 09:30:00',
+        ], $overrides);
+    }
+
+    public function test_registration_stores_the_lead_snapshot_shown_on_the_reference_columns(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload())->assertOk();
+
+        $registration = SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->firstOrFail();
+
+        $this->assertSame('Hot Follow up', $registration->lead_status_title);
+        $this->assertSame('Instagram', $registration->lead_source_title);
+        $this->assertSame(7, $registration->rating);
+        $this->assertSame('Kochi', $registration->place);
+        $this->assertSame('2026-12-10', $registration->followup_date->toDateString());
+        $this->assertSame(['label' => 'Hot', 'color' => 'danger'], $registration->interestBadge());
+    }
+
+    public function test_an_older_push_updates_the_lead_details_but_keeps_a_newer_decision_made_here(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload())->assertOk();
+
+        // Approved in crm-demo later on.
+        SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->update([
+            'status' => SalesCrmRegistration::STATUS_APPROVED,
+            'status_updated_at' => '2026-12-03 09:00:00',
+        ]);
+
+        // natdemy re-sends the form (rating changed) with its older Pending status.
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload([
+            'rating' => 9,
+            'status' => 'Pending',
+            'status_updated_at' => '2026-12-01 10:00:00',
+        ]))->assertOk()->assertJsonPath('data.status', 'Approved');
+
+        $registration = SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->firstOrFail();
+        $this->assertSame(SalesCrmRegistration::STATUS_APPROVED, $registration->status);
+        $this->assertSame(9, $registration->rating);
+    }
+
+    public function test_a_newer_status_from_natdemy_replaces_the_crm_demo_decision(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload())->assertOk();
+
+        SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->update([
+            'status' => SalesCrmRegistration::STATUS_REJECTED,
+            'review_remark' => 'Photo unclear',
+            'status_updated_at' => '2026-12-03 09:00:00',
+        ]);
+
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload([
+            'status' => 'Approved',
+            'review_remark' => null,
+            'status_updated_at' => '2026-12-04 08:00:00',
+        ]))->assertOk();
+
+        $registration = SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->firstOrFail();
+        $this->assertSame(SalesCrmRegistration::STATUS_APPROVED, $registration->status);
+        $this->assertNull($registration->review_remark);
+    }
+
+    public function test_review_status_reports_when_the_decision_was_made(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload())->assertOk();
+        SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->update([
+            'status' => SalesCrmRegistration::STATUS_APPROVED,
+            'status_updated_at' => '2026-12-03 09:00:00',
+        ]);
+
+        $decidedAt = SalesCrmRegistration::query()->where('natdemy_lead_id', 310)->value('status_updated_at');
+
+        $this->api('GET', '/api/v1/sales-crm/registrations/statuses?natdemy_lead_ids=310')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', SalesCrmRegistration::STATUS_APPROVED)
+            ->assertJsonPath('data.0.status_updated_at', $decidedAt->toIso8601String());
+    }
+
+    public function test_registrations_list_applies_the_reference_filters_and_hides_converted_leads(): void
+    {
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload());
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload([
+            'natdemy_lead_id' => 311,
+            'lead_code' => 'LD311',
+            'student_name' => 'Nidhin',
+            'status' => 'Approved',
+            'lead_status_title' => 'Cold',
+            'lead_source_title' => 'Website',
+            'rating' => 3,
+            'sales_user_name' => 'Ravi',
+            'lead_created_at' => '2026-11-20 08:00:00',
+        ]));
+        $this->api('POST', '/api/v1/sales-crm/registrations', $this->registrationPayload([
+            'natdemy_lead_id' => 312,
+            'student_name' => 'Gopika',
+            'status' => 'Approved',
+        ]));
+        $this->api('POST', '/api/v1/sales-crm/converted-leads', [
+            'natdemy_lead_id' => 312,
+            'name' => 'Gopika',
+        ])->assertOk();
+
+        $names = fn (array $filters) => SalesCrmRegistration::query()->notConverted()->filter($filters)
+            ->orderByDesc('id')->pluck('student_name')->all();
+
+        $this->assertSame(['Meera'], $names(['registration_status' => 'pending']));
+        $this->assertSame(['Nidhin'], $names(['registration_status' => 'approved', 'lead_status' => 'Cold']));
+        $this->assertSame(['Nidhin'], $names(['registration_status' => '', 'lead_source' => 'Website']));
+        $this->assertSame(['Meera'], $names(['registration_status' => '', 'rating' => '7', 'telecaller' => 'Asha']));
+        $this->assertSame(['Meera'], $names(['registration_status' => '', 'search_key' => 'LD310']));
+        $this->assertSame(['Nidhin'], $names(['registration_status' => '', 'date_from' => '2026-11-01', 'date_to' => '2026-11-30']));
+        // Gopika is converted, so she is no longer listed under Approved.
+        $this->assertSame(['Nidhin'], $names(['registration_status' => 'approved']));
     }
 }

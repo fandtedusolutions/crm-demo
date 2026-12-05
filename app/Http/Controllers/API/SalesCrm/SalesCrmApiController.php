@@ -11,6 +11,7 @@ use App\Models\SalesCrmPayment;
 use App\Models\SalesCrmRegistration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -96,6 +97,20 @@ class SalesCrmApiController extends Controller
             'sales_user_name' => ['nullable', 'string', 'max:255'],
             'submitted_at' => ['nullable', 'date'],
             'status_updated_at' => ['nullable', 'date'],
+            'review_remark' => ['nullable', 'string', 'max:1000'],
+            // Lead snapshot, shown in the same columns as "Registration Form Submitted Leads".
+            'gender' => ['nullable', 'string', 'max:20'],
+            'age' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'place' => ['nullable', 'string', 'max:255'],
+            'rating' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'interest_status' => ['nullable', 'in:cold,warm,hot'],
+            'lead_status_title' => ['nullable', 'string', 'max:255'],
+            'lead_source_title' => ['nullable', 'string', 'max:255'],
+            'followup_date' => ['nullable', 'date'],
+            'remarks' => ['nullable', 'string', 'max:2000'],
+            'last_reason' => ['nullable', 'string', 'max:255'],
+            'last_reason_at' => ['nullable', 'date'],
+            'lead_created_at' => ['nullable', 'date'],
         ]);
 
         if ($validator->fails()) {
@@ -103,27 +118,54 @@ class SalesCrmApiController extends Controller
         }
 
         $data = $validator->validated();
+        $existing = SalesCrmRegistration::query()->where('natdemy_lead_id', $data['natdemy_lead_id'])->first();
+        $statusAt = isset($data['status_updated_at']) ? Carbon::parse($data['status_updated_at']) : now();
+
+        $attributes = [
+            'lead_code' => $data['lead_code'] ?? null,
+            'student_name' => $data['student_name'],
+            'phone' => $data['phone'] ?? null,
+            'whatsapp' => $data['whatsapp'] ?? null,
+            'email' => $data['email'] ?? null,
+            'course_id' => $data['course_crm_id'] ?? null,
+            'batch_id' => $data['batch_crm_id'] ?? null,
+            'course_title' => $data['course_title'] ?? null,
+            'batch_title' => $data['batch_title'] ?? null,
+            'payload' => $data['payload'] ?? null,
+            'passport_photo_url' => $data['passport_photo_url'] ?? null,
+            'document_proof_url' => $data['document_proof_url'] ?? null,
+            'sales_user_name' => $data['sales_user_name'] ?? null,
+            'submitted_at' => $data['submitted_at'] ?? null,
+            'gender' => $data['gender'] ?? null,
+            'age' => $data['age'] ?? null,
+            'place' => $data['place'] ?? null,
+            'rating' => $data['rating'] ?? null,
+            'interest_status' => $data['interest_status'] ?? null,
+            'lead_status_title' => $data['lead_status_title'] ?? null,
+            'lead_source_title' => $data['lead_source_title'] ?? null,
+            'followup_date' => $data['followup_date'] ?? null,
+            'remarks' => $data['remarks'] ?? null,
+            'last_reason' => $data['last_reason'] ?? null,
+            'last_reason_at' => $data['last_reason_at'] ?? null,
+            'lead_created_at' => $data['lead_created_at'] ?? null,
+        ];
+
+        // The status is last-writer-wins by when it was decided. A push that carries an older
+        // decision (for example a pending form re-sent after crm-demo already approved it) updates
+        // the lead details only, and keeps the newer decision made here.
+        $decisionIsOlder = $existing?->status_updated_at !== null && $statusAt->lt($existing->status_updated_at);
+
+        if (! $decisionIsOlder) {
+            $attributes += [
+                'status' => $data['status'],
+                'status_updated_at' => $statusAt,
+                'review_remark' => $data['review_remark'] ?? null,
+            ];
+        }
 
         $registration = SalesCrmRegistration::query()->updateOrCreate(
             ['natdemy_lead_id' => $data['natdemy_lead_id']],
-            [
-                'lead_code' => $data['lead_code'] ?? null,
-                'student_name' => $data['student_name'],
-                'phone' => $data['phone'] ?? null,
-                'whatsapp' => $data['whatsapp'] ?? null,
-                'email' => $data['email'] ?? null,
-                'course_id' => $data['course_crm_id'] ?? null,
-                'batch_id' => $data['batch_crm_id'] ?? null,
-                'course_title' => $data['course_title'] ?? null,
-                'batch_title' => $data['batch_title'] ?? null,
-                'payload' => $data['payload'] ?? null,
-                'passport_photo_url' => $data['passport_photo_url'] ?? null,
-                'document_proof_url' => $data['document_proof_url'] ?? null,
-                'status' => $data['status'],
-                'sales_user_name' => $data['sales_user_name'] ?? null,
-                'submitted_at' => $data['submitted_at'] ?? null,
-                'status_updated_at' => $data['status_updated_at'] ?? now(),
-            ],
+            $attributes,
         );
 
         return $this->ok('Registration synced.', [
@@ -301,7 +343,7 @@ class SalesCrmApiController extends Controller
                 'natdemy_lead_id' => $registration->natdemy_lead_id,
                 'status' => $registration->status,
                 'remark' => $registration->review_remark,
-                'status_updated_at' => ($registration->reviewed_at ?? $registration->status_updated_at)?->toIso8601String(),
+                'status_updated_at' => ($registration->status_updated_at ?? $registration->reviewed_at)?->toIso8601String(),
             ])
             ->values();
 

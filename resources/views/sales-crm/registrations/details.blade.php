@@ -74,3 +74,17 @@
         </div>
     @endif
 </div>
+
+@if($registration->isPending())
+<div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+    <form method="POST" action="{{ route('sales-crm.registrations.reject', $registration) }}" class="js-reject-form">
+        @csrf
+        <input type="hidden" name="remark" value="">
+        <button type="submit" class="btn btn-outline-danger"><i class="ti ti-x me-1"></i>Reject</button>
+    </form>
+    <form method="POST" action="{{ route('sales-crm.registrations.approve', $registration) }}" onsubmit="return confirm('Approve this registration?')">
+        @csrf
+        <button type="submit" class="btn btn-success"><i class="ti ti-check me-1"></i>Approve</button>
+    </form>
+</div>
+@endif
