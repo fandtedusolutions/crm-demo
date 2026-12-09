@@ -35,7 +35,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-body">
-                <form method="GET" action="{{ route($indexRoute) }}" class="row g-3 align-items-end">
+                <form method="GET" action="{{ route($indexRoute) }}" id="filterForm" class="row g-3 align-items-end">
                     <div class="col-12 col-sm-6 col-md-3">
                         <label for="search" class="form-label">Search</label>
                         <input type="text" class="form-control" id="search" name="search"

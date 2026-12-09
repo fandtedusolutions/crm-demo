@@ -354,8 +354,12 @@ class ConvertedLeadsExportController extends Controller
 
     protected function applyFilters(Builder $query, Request $request, string $pageType): void
     {
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = $request->input('search');
+        if (! is_string($search) || trim($search) === '') {
+            $search = $request->input('filter_search');
+        }
+        $search = is_string($search) ? trim($search) : '';
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
@@ -377,7 +381,10 @@ class ConvertedLeadsExportController extends Controller
             $query->where('status', $request->status);
         }
 
-        foreach (['reg_fee', 'exam_fee', 'id_card', 'tma', 're_mode'] as $field) {
+        $studentDetailFields = in_array($pageType, ['mentor', 'faculty'], true)
+            ? ['id_card', 'tma', 're_mode']
+            : ['reg_fee', 'exam_fee', 'id_card', 'tma', 're_mode'];
+        foreach ($studentDetailFields as $field) {
             if ($request->filled($field)) {
                 $query->whereHas('studentDetails', function ($q) use ($request, $field) {
                     $q->where($field, $request->$field);
@@ -399,6 +406,18 @@ class ConvertedLeadsExportController extends Controller
             });
         }
 
+        if ($request->filled('university_id')) {
+            $query->whereHas('leadDetail', function ($q) use ($request) {
+                $q->where('university_id', $request->university_id);
+            });
+        }
+
+        if ($request->filled('course_type')) {
+            $query->whereHas('leadDetail', function ($q) use ($request) {
+                $q->where('course_type', $request->course_type);
+            });
+        }
+
         if ($request->filled('is_b2b')) {
             if ($request->is_b2b === 'b2b') {
                 $query->where('is_b2b', 1);
@@ -416,14 +435,22 @@ class ConvertedLeadsExportController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
+        \App\Support\CourseFlagFieldSupport::applyListingFilter($query, $request);
+
         if ($pageType === 'admin') {
             \App\Helpers\TeamTelecallerFilterHelper::applyConvertedLeadQueryFilters($query, $request);
-            \App\Support\CourseFlagFieldSupport::applyListingFilter($query, $request);
+            \App\Helpers\PostSaleLeadHelper::apply($query, 'converted_leads.is_postsale', $request);
         }
 
         if ($pageType === 'mentor' || $pageType === 'faculty') {
             if ($request->filled('subject_id')) {
-                $query->where('subject_id', $request->subject_id);
+                $subjectId = $request->subject_id;
+                $query->where(function ($q) use ($subjectId) {
+                    $q->where('subject_id', $subjectId)
+                        ->orWhereHas('subjectAreas', function ($subQ) use ($subjectId) {
+                            $subQ->where('subject_id', $subjectId);
+                        });
+                });
             }
             if ($request->filled('registration_status')) {
                 $query->whereHas('studentDetails', function ($q) use ($request) {
