@@ -772,6 +772,15 @@
                                         'verified_at_field' => 'other_document_verified_at'
                                     ],
                                 ];
+                                $docCourseId = (int) ($doc->course_id ?? $convertedLead->course_id ?? 0);
+                                $requiresPlustwoCourseIds = [3, 4, 9, 10, 11, 15, 20, 27, 30, 31, 32];
+                                $docSelectedCourses = is_string($doc?->selected_courses)
+                                    ? (json_decode($doc->selected_courses, true) ?: [])
+                                    : [];
+                                $requiresPlustwoCertificate = in_array($docCourseId, $requiresPlustwoCourseIds, true)
+                                    || (in_array($docCourseId, [12, 37], true) && $doc?->placement_category === 'placement_assistance')
+                                    || ($docCourseId === 23 && is_array($docSelectedCourses) && in_array('UG', $docSelectedCourses, true));
+
                                 $uploadedFileCount = 0;
                                 foreach ($files as $countField => $countConfig) {
                                     if (!empty($doc->{$countField})) {
@@ -783,7 +792,7 @@
                                 }
                             @endphp
                             <div class="row g-3 cl-doc-grid">
-                            @if($uploadedFileCount === 0)
+                            @if($uploadedFileCount === 0 && !$requiresPlustwoCertificate)
                                 <div class="col-12">
                                     <div class="text-center text-muted py-4">
                                         <i class="ti ti-files f-24 d-block mb-1"></i>
@@ -792,6 +801,29 @@
                                 </div>
                             @endif
                             @foreach($files as $field => $config)
+                                @if($field === 'plustwo_certificate' && empty($doc->$field))
+                                    @if($requiresPlustwoCertificate)
+                                        <div class="col-sm-6 col-xl-3">
+                                            <div class="cl-doc-card">
+                                                <div class="cl-doc-label">{{ $config['label'] }}</div>
+                                                <div class="cl-doc-preview">
+                                                    <i class="ti ti-file-upload f-28 text-muted"></i>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <span class="badge bg-secondary">Not Uploaded</span>
+                                                </div>
+                                                @if($canEditDocuments)
+                                                    <div class="d-grid gap-1 cl-doc-actions">
+                                                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadPlustwoCertificateShowModal">
+                                                            <i class="ti ti-upload me-1"></i> Upload Certificate
+                                                        </button>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endif
+                                    @continue
+                                @endif
                                 @continue(empty($doc->$field))
                                 <div class="col-sm-6 col-xl-3">
                                     @php
@@ -1250,6 +1282,37 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">
                         <i class="ti ti-upload me-1"></i> Update Documents
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Plus Two Certificate Modal -->
+<div class="modal fade" id="uploadPlustwoCertificateShowModal" tabindex="-1" aria-labelledby="uploadPlustwoCertificateShowModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadPlustwoCertificateShowModalLabel">
+                    <i class="ti ti-upload me-2"></i>Upload Plus Two Certificate
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ route('admin.converted-leads.update-documents', $convertedLead->id) }}" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="show_plustwo_certificate_file" class="form-label">Plus Two Certificate <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="show_plustwo_certificate_file" name="plustwo_certificate" accept="image/*,.pdf" required>
+                        <small class="text-muted">PDF, JPG, JPEG, PNG (Max size: 2MB)</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ti ti-upload me-1"></i> Upload Certificate
                     </button>
                 </div>
             </form>
