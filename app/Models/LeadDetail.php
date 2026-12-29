@@ -267,6 +267,31 @@ class LeadDetail extends Model
     }
 
     /**
+     * Determine whether Plus Two certificate is required for this registration's course/selection.
+     */
+    public function requiresPlustwoCertificate(): bool
+    {
+        $courseId = (int) ($this->course_id ?? 0);
+        if (in_array($courseId, [3, 9, 10, 11, 15, 20, 21, 29, 30, 31, 32], true)) {
+            return true;
+        }
+
+        if (in_array($courseId, [12, 37], true)) {
+            return $this->placement_category === 'placement_assistance';
+        }
+
+        if ($courseId === 23) {
+            $selectedCourses = is_string($this->selected_courses)
+                ? (json_decode($this->selected_courses, true) ?: [])
+                : (is_array($this->selected_courses) ? $this->selected_courses : []);
+
+            return is_array($selectedCourses) && in_array('UG', $selectedCourses, true);
+        }
+
+        return false;
+    }
+
+    /**
      * Get the SSLC certificates for this lead detail.
      */
     public function sslcCertificates()
