@@ -2,7 +2,7 @@
 <html lang="en">
 <!-- [Head] start -->
 <head>
-    <title>Login - {{ $siteSettings['site_name'] }}</title>
+    <title>Login - Natdemy CRM</title>
     <!-- [Meta] -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
@@ -12,7 +12,9 @@
     <meta name="author" content="{{ $siteSettings['site_name'] }}">
 
     <!-- [Favicon] icon -->
-    <link rel="icon" href="{{ asset($siteSettings['site_favicon']) }}" type="image/x-icon">
+    @php($faviconVersion = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : 1)
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ $faviconVersion }}" type="image/x-icon">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v={{ $faviconVersion }}" type="image/x-icon">
     
     <!-- [Google Font] Family -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap" id="main-font-link">

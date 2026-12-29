@@ -4,7 +4,7 @@
             <ul class="nav">
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('dashboard') }}">
-                        Base CRM
+                        Natdemy CRM
                     </a>
                 </li>
                 <!-- <li class="nav-item">
@@ -20,7 +20,7 @@
             </ul>
         </nav>
         <div class="copyright ml-auto">
-            &copy; {{ date('Y') }} <a href="#">Base CRM</a>, made with <i class="fa fa-heart heart text-danger"></i> by <a href="#">SkillPark</a>
+            &copy; {{ date('Y') }} <a href="#">Natdemy CRM</a>, made with <i class="fa fa-heart heart text-danger"></i> by <a href="#">Natdemy CRM</a>
         </div>
     </div>
 </footer>

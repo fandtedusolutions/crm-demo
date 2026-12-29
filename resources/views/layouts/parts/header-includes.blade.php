@@ -1,5 +1,7 @@
 <!-- App favicon -->
-<link rel="shortcut icon" href="{{ \App\Models\Setting::get('site_favicon') ? asset(\App\Models\Setting::get('site_favicon')) : asset('favicon.ico') }}">
+@php($faviconVersion = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : 1)
+<link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ $faviconVersion }}" type="image/x-icon">
+<link rel="icon" href="{{ asset('favicon.ico') }}?v={{ $faviconVersion }}" type="image/x-icon">
 
 <!-- Layout config Js file -->
 <script src="{{ asset('assets/js/layout.js') }}"></script>
