@@ -691,14 +691,33 @@
                             ])
 
                             @if($leadDetail)
-                            @if($leadDetail && $leadDetail->placement_category)
-                            <div class="col-md-3">
-                                <div class="text-muted small">Placement Category</div>
-                                <div class="fw-medium">
-                                    {{ $leadDetail->placement_category === 'placement_assurance' ? 'Placement Assurance' : 'Placement Assistance' }}
-                                </div>
-                            </div>
-                            @endif
+                            @include('admin.converted-leads.partials.show-inline-field', [
+                                'label' => 'Programme Type',
+                                'field' => 'programme_type',
+                                'type' => 'select',
+                                'displayValue' => $leadDetail->programme_type ? ucfirst($leadDetail->programme_type) : 'N/A',
+                                'rawValue' => $leadDetail->programme_type ?? '',
+                                'options' => ['online' => 'Online', 'offline' => 'Offline'],
+                                'canEdit' => $canInlineEditPersonal,
+                                'convertedLeadId' => $convertedLead->id,
+                                'col' => 3,
+                            ])
+                            @include('admin.converted-leads.partials.show-inline-field', [
+                                'label' => 'Placement Category',
+                                'field' => 'placement_category',
+                                'type' => 'select',
+                                'displayValue' => $leadDetail->placement_category === 'placement_assurance'
+                                    ? 'Placement Assurance'
+                                    : ($leadDetail->placement_category === 'placement_assistance' ? 'Placement Assistance' : 'N/A'),
+                                'rawValue' => $leadDetail->placement_category ?? '',
+                                'options' => [
+                                    'placement_assurance' => 'Placement Assurance',
+                                    'placement_assistance' => 'Placement Assistance',
+                                ],
+                                'canEdit' => $canInlineEditPersonal,
+                                'convertedLeadId' => $convertedLead->id,
+                                'col' => 3,
+                            ])
                             <div class="col-12">
                                 <div class="cl-section-head">
                                     <h6 id="cl-documents" class="text-primary mb-0 d-flex align-items-center gap-2"><i class="ti ti-files"></i> Uploaded Documents</h6>

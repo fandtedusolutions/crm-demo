@@ -4231,6 +4231,7 @@ class ConvertedLeadController extends Controller
             'whatsapp_group_status',
             'class_time_id',
             'programme_type',
+            'placement_category',
             'location',
             'total_class',
             'total_present',
@@ -4361,6 +4362,7 @@ class ConvertedLeadController extends Controller
             'university_course_id' => 'nullable|exists:university_courses,id',
             'passed_year' => 'nullable|integer|min:1900|max:' . date('Y'),
             'programme_type' => 'nullable|string|in:online,offline',
+            'placement_category' => 'nullable|string|in:placement_assurance,placement_assistance',
             'location' => 'nullable|string|max:255',
             'class_time_id' => 'nullable|exists:class_times,id',
             // Grameen Mukt Vidhyalayi Shiksha Sansthan specific fields
@@ -4536,7 +4538,7 @@ class ConvertedLeadController extends Controller
         // Handle fields that are in LeadDetail (for UG/PG course and EduMaster)
         $leadDetailFields = [
             'whatsapp_number', 'whatsapp_code', 'university_id', 'course_type', 'university_course_id',
-            'passed_year', 'date_of_birth', 'dob', 'programme_type', 'location', 'class_time_id',
+            'passed_year', 'date_of_birth', 'dob', 'programme_type', 'placement_category', 'location', 'class_time_id',
             'selected_courses', 'sslc_back_year', 'plustwo_back_year', 'degree_back_year',
             'edumaster_course_name', 'class', 'father_name', 'mother_name', 'second_language',
             'personal_number', 'personal_code', 'parents_number', 'parents_code', 'lead_detail_batch_id',
@@ -4754,6 +4756,12 @@ class ConvertedLeadController extends Controller
             } else {
                 $updatedValue = 'N/A';
             }
+        } elseif ($field === 'placement_category') {
+            $updatedValue = $updatedValue === 'placement_assurance'
+                ? 'Placement Assurance'
+                : ($updatedValue === 'placement_assistance' ? 'Placement Assistance' : 'N/A');
+        } elseif ($field === 'programme_type') {
+            $updatedValue = $updatedValue ? ucfirst($updatedValue) : 'N/A';
         } elseif ($field === 'subject_id' && $updatedValue) {
             $subject = \App\Models\Subject::find($updatedValue);
             $updatedValue = $subject ? $subject->title : $updatedValue;
