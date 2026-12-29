@@ -222,6 +222,33 @@
                                 <label class="form-label text-muted">Lead Type</label>
                                 <p class="fw-bold">{{ $convertedLead->is_b2b == 1 ? ('B2B' . ($convertedLead->lead?->team?->name ? ' (' . $convertedLead->lead->team->name . ')' : '')) : 'In House' }}</p>
                             </div>
+                            @include('admin.converted-leads.partials.show-inline-field', [
+                                'label' => 'Programme Type',
+                                'field' => 'programme_type',
+                                'type' => 'select',
+                                'displayValue' => $leadDetail?->programme_type ? ucfirst($leadDetail->programme_type) : 'N/A',
+                                'rawValue' => $leadDetail?->programme_type ?? '',
+                                'options' => ['online' => 'Online', 'offline' => 'Offline'],
+                                'canEdit' => $canInlineEditPersonal,
+                                'convertedLeadId' => $convertedLead->id,
+                                'col' => 6,
+                            ])
+                            @include('admin.converted-leads.partials.show-inline-field', [
+                                'label' => 'Placement Category',
+                                'field' => 'placement_category',
+                                'type' => 'select',
+                                'displayValue' => $leadDetail?->placement_category === 'placement_assurance'
+                                    ? 'Placement Assurance'
+                                    : ($leadDetail?->placement_category === 'placement_assistance' ? 'Placement Assistance' : 'N/A'),
+                                'rawValue' => $leadDetail?->placement_category ?? '',
+                                'options' => [
+                                    'placement_assurance' => 'Placement Assurance',
+                                    'placement_assistance' => 'Placement Assistance',
+                                ],
+                                'canEdit' => $canInlineEditPersonal,
+                                'convertedLeadId' => $convertedLead->id,
+                                'col' => 6,
+                            ])
                             @if($convertedLead->post_sales_remarks)
                             <div class="col-12">
                                 <label class="form-label text-muted">Post Sales Remarks</label>
@@ -673,33 +700,6 @@
                             ])
 
                             @if($leadDetail)
-                            @include('admin.converted-leads.partials.show-inline-field', [
-                                'label' => 'Programme Type',
-                                'field' => 'programme_type',
-                                'type' => 'select',
-                                'displayValue' => $leadDetail->programme_type ? ucfirst($leadDetail->programme_type) : 'N/A',
-                                'rawValue' => $leadDetail->programme_type ?? '',
-                                'options' => ['online' => 'Online', 'offline' => 'Offline'],
-                                'canEdit' => $canInlineEditPersonal,
-                                'convertedLeadId' => $convertedLead->id,
-                                'col' => 3,
-                            ])
-                            @include('admin.converted-leads.partials.show-inline-field', [
-                                'label' => 'Placement Category',
-                                'field' => 'placement_category',
-                                'type' => 'select',
-                                'displayValue' => $leadDetail->placement_category === 'placement_assurance'
-                                    ? 'Placement Assurance'
-                                    : ($leadDetail->placement_category === 'placement_assistance' ? 'Placement Assistance' : 'N/A'),
-                                'rawValue' => $leadDetail->placement_category ?? '',
-                                'options' => [
-                                    'placement_assurance' => 'Placement Assurance',
-                                    'placement_assistance' => 'Placement Assistance',
-                                ],
-                                'canEdit' => $canInlineEditPersonal,
-                                'convertedLeadId' => $convertedLead->id,
-                                'col' => 3,
-                            ])
                             <div class="col-12 d-flex justify-content-between align-items-center">
                                 <h6 id="cl-documents" class="text-primary mt-2 mb-0 d-flex align-items-center gap-2"><i class="ti ti-files"></i> Uploaded Documents</h6>
                                 @if($canEditDocuments)
