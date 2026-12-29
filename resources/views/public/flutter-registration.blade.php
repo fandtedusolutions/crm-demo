@@ -1040,10 +1040,11 @@
                     'adhar_back': 'Aadhar back',
                     'signature': 'Signature',
                     'birth_certificate': 'Birth certificate',
-                    'sslc_certificate': 'SSLC certificate'
+                    'sslc_certificate': 'SSLC certificate',
+                    'plus_two_certificate': 'Plus Two certificate'
                 };
                 
-                const requiredFileFields = ['passport_photo', 'adhar_front', 'adhar_back', 'signature'];
+                const requiredFileFields = ['passport_photo', 'adhar_front', 'adhar_back', 'signature', 'plus_two_certificate'];
                 
                 // Add SSLC certificate if class is plustwo
                 const classSelect = document.querySelector('select[name="class"]');
@@ -1144,6 +1145,7 @@
                 if (file.size > maxSize) {
                     showAlert(`File "${file.name}" is too large. Please select a file smaller than 2MB.`, 'danger');
                     input.value = '';
+                    if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
                     return;
                 }
                 
@@ -1164,6 +1166,7 @@
                 if (!isExtensionAllowed && !isMimeTypeAllowed) {
                     showAlert(`File type not allowed for "${file.name}". Please select a valid file type.`, 'danger');
                     input.value = '';
+                    if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
                     return;
                 }
                 

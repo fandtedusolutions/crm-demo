@@ -981,6 +981,7 @@
                 if (file.size > maxSize) {
                     showAlert(`File "${file.name}" is too large. Please select a file smaller than 2MB.`, 'danger');
                     input.value = '';
+                    if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
                     return;
                 }
                 
@@ -1001,6 +1002,7 @@
                 if (!isExtensionAllowed && !isMimeTypeAllowed) {
                     showAlert(`File type not allowed for "${file.name}". Please select a valid file type.`, 'danger');
                     input.value = '';
+                    if (preview) { preview.innerHTML = ''; preview.style.display = 'none'; }
                     return;
                 }
                 

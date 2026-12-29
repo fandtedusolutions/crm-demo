@@ -845,11 +845,6 @@
                                 </div>
                             </div>
                             @endif
-                            @php
-                                $programmeTypeCourseIds = [3, 4, 10, 11, 12, 13, 14, 15, 20, 27, 30, 31, 32, 37];
-                                $placementCategoryCourseIds = [12, 37];
-                            @endphp
-                            @if($studentDetail->programme_type || in_array((int) $studentDetail->course_id, $programmeTypeCourseIds, true))
                             <div class="col-md-6">
                                 <div class="info-card">
                                     <div class="info-icon">
@@ -868,8 +863,6 @@
                                     </div>
                                 </div>
                             </div>
-                            @endif
-                            @if($studentDetail->placement_category || in_array((int) $studentDetail->course_id, $placementCategoryCourseIds, true))
                             <div class="col-md-6">
                                 <div class="info-card">
                                     <div class="info-icon">
@@ -894,7 +887,6 @@
                                     </div>
                                 </div>
                             </div>
-                            @endif
                             @if($studentDetail->programme_type === 'offline')
                             <div class="col-md-6 location-field-container">
                                 <div class="info-card">
