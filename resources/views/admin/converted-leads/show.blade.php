@@ -791,14 +791,7 @@
                                         'verified_at_field' => 'other_document_verified_at'
                                     ],
                                 ];
-                                $docCourseId = (int) ($doc->course_id ?? $convertedLead->course_id ?? 0);
-                                $requiresPlustwoCourseIds = [3, 4, 9, 10, 11, 15, 20, 27, 30, 31, 32];
-                                $docSelectedCourses = is_string($doc?->selected_courses)
-                                    ? (json_decode($doc->selected_courses, true) ?: [])
-                                    : [];
-                                $requiresPlustwoCertificate = in_array($docCourseId, $requiresPlustwoCourseIds, true)
-                                    || (in_array($docCourseId, [12, 37], true) && $doc?->placement_category === 'placement_assistance')
-                                    || ($docCourseId === 23 && is_array($docSelectedCourses) && in_array('UG', $docSelectedCourses, true));
+                                $requiresPlustwoCertificate = $doc ? $doc->requiresPlustwoCertificate() : false;
 
                                 $uploadedFileCount = 0;
                                 foreach ($files as $countField => $countConfig) {

@@ -5435,13 +5435,7 @@ class LeadController extends Controller
                 $offlinePlaceOptions = \App\Support\CourseOfflinePlaceSupport::optionsForSelect($course);
             }
 
-            $requiresPlustwoCourseIds = [3, 4, 9, 10, 11, 15, 20, 27, 30, 31, 32];
-            $selectedCourses = is_string($studentDetail->selected_courses)
-                ? (json_decode($studentDetail->selected_courses, true) ?: [])
-                : [];
-            $requiresPlustwoCertificate = in_array((int) $studentDetail->course_id, $requiresPlustwoCourseIds, true)
-                || (in_array((int) $studentDetail->course_id, [12, 37], true) && $studentDetail->placement_category === 'placement_assistance')
-                || ((int) $studentDetail->course_id === 23 && is_array($selectedCourses) && in_array('UG', $selectedCourses, true));
+            $requiresPlustwoCertificate = $studentDetail->requiresPlustwoCertificate();
 
             return view('admin.leads.registration-details', compact('studentDetail', 'lead', 'country_codes', 'hasSubCourses', 'hasAddonCourses', 'classTimes', 'offlinePlaceOptions', 'requiresPlustwoCertificate'));
             

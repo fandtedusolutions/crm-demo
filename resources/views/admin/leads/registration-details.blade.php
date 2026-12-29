@@ -1072,8 +1072,8 @@
                                     </div>
                                 </div>
                             </div>
-                            @else
-                            {{-- Show upload option if plustwo_certificate is missing (for all courses) --}}
+                            @elseif(!empty($requiresPlustwoCertificate))
+                            {{-- Show upload option if plustwo_certificate is missing for required courses --}}
                             <div class="col-12 col-md-6">
                                 <div class="document-card border-dashed">
                                     <div class="document-icon">
