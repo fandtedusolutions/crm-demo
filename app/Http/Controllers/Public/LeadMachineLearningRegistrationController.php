@@ -216,7 +216,7 @@ class LeadMachineLearningRegistrationController extends Controller
                 'adhar_back' => $filePaths['adhar_back'] ?? null,
                 'signature' => $filePaths['signature'] ?? null,
                 'sslc_certificate' => $filePaths['sslc_certificate'] ?? null,
-                'plus_two_certificate' => $filePaths['plus_two_certificate'] ?? null,
+                'plustwo_certificate' => $filePaths['plus_two_certificate'] ?? null,
                 'ug_certificate' => $filePaths['graduation_certificate'] ?? null,
                 'post_graduation_certificate' => $filePaths['post_graduation_certificate'] ?? null,
                 'other_document' => $filePaths['other_relevant_documents'] ?? null,

@@ -845,18 +845,48 @@
                                 </div>
                             </div>
                             @endif
-                            @if($studentDetail->programme_type)
+                            @php
+                                $programmeTypeCourseIds = [3, 4, 10, 11, 12, 13, 14, 15, 20, 27, 30, 31, 32, 37];
+                                $placementCategoryCourseIds = [12, 37];
+                            @endphp
+                            @if($studentDetail->programme_type || in_array((int) $studentDetail->course_id, $programmeTypeCourseIds, true))
                             <div class="col-md-6">
                                 <div class="info-card">
                                     <div class="info-icon">
                                         <i class="ti ti-device-desktop text-primary"></i>
                                     </div>
                                     <div class="info-content">
-                                        <label class="info-label">Course Type</label>
-                                        <p class="info-value" data-field="programme_type" data-lead-detail-id="{{ $studentDetail->id }}" data-value="{{ $studentDetail->programme_type }}">
-                                            {{ ucfirst($studentDetail->programme_type) }}
+                                        <label class="info-label">Programme Type</label>
+                                        <p class="info-value" data-field="programme_type" data-lead-detail-id="{{ $studentDetail->id }}" data-value="{{ $studentDetail->programme_type ?? '' }}">
+                                            {{ $studentDetail->programme_type ? ucfirst($studentDetail->programme_type) : 'N/A' }}
                                             @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_telecaller() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_academic_assistant() || \App\Helpers\RoleHelper::is_senior_manager() || \App\Helpers\RoleHelper::is_general_manager())
                                             <button class="btn btn-sm btn-outline-primary ms-2 edit-field" data-field-type="select" data-options='{"online":"Online","offline":"Offline"}' title="Edit">
+                                                <i class="ti ti-edit"></i>
+                                            </button>
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+                            @if($studentDetail->placement_category || in_array((int) $studentDetail->course_id, $placementCategoryCourseIds, true))
+                            <div class="col-md-6">
+                                <div class="info-card">
+                                    <div class="info-icon">
+                                        <i class="ti ti-briefcase text-success"></i>
+                                    </div>
+                                    <div class="info-content">
+                                        <label class="info-label">Placement Category</label>
+                                        <p class="info-value" data-field="placement_category" data-lead-detail-id="{{ $studentDetail->id }}" data-value="{{ $studentDetail->placement_category ?? '' }}">
+                                            @if($studentDetail->placement_category === 'placement_assurance')
+                                                Placement Assurance
+                                            @elseif($studentDetail->placement_category === 'placement_assistance')
+                                                Placement Assistance
+                                            @else
+                                                N/A
+                                            @endif
+                                            @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_telecaller() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_academic_assistant() || \App\Helpers\RoleHelper::is_senior_manager() || \App\Helpers\RoleHelper::is_general_manager())
+                                            <button class="btn btn-sm btn-outline-primary ms-2 edit-field" data-field-type="select" data-options='{"placement_assurance":"Placement Assurance","placement_assistance":"Placement Assistance"}' title="Edit">
                                                 <i class="ti ti-edit"></i>
                                             </button>
                                             @endif
@@ -1044,6 +1074,29 @@
                                             @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_telecaller() || \App\Helpers\RoleHelper::is_senior_manager() || \App\Helpers\RoleHelper::is_general_manager())
                                             <button class="btn btn-sm btn-success" onclick="openVerificationModal('{{ $certificateField }}_certificate', '{{ $verificationStatus }}')">
                                                 <i class="ti ti-check me-1"></i>Verify
+                                            </button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            @elseif(!empty($requiresPlustwoCertificate))
+                            <div class="col-12 col-md-6">
+                                <div class="document-card border-dashed">
+                                    <div class="document-icon">
+                                        <i class="ti ti-file-upload text-muted"></i>
+                                    </div>
+                                    <div class="document-content">
+                                        <div class="document-info">
+                                            <label class="document-label">Plus Two Certificate</label>
+                                            <div class="verification-status">
+                                                <span class="badge bg-secondary">Not Uploaded</span>
+                                            </div>
+                                        </div>
+                                        <div class="document-actions">
+                                            @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_telecaller() || \App\Helpers\RoleHelper::is_academic_assistant() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_senior_manager() || \App\Helpers\RoleHelper::is_general_manager())
+                                            <button class="btn btn-sm btn-primary w-100 w-md-auto" onclick="openUploadPlustwoCertificateModal()">
+                                                <i class="ti ti-upload me-1"></i><span class="d-none d-md-inline">Upload </span>Certificate
                                             </button>
                                             @endif
                                         </div>
@@ -1475,6 +1528,43 @@
                     </button>
                     <button type="submit" class="btn btn-primary">
                         <i class="ti ti-upload me-1"></i>Upload Document
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Plus Two Certificate Modal -->
+<div class="modal fade" id="uploadPlustwoCertificateModal" tabindex="-1" aria-labelledby="uploadPlustwoCertificateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadPlustwoCertificateModalLabel">
+                    <i class="ti ti-upload me-2"></i>Upload Plus Two Certificate
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="uploadPlustwoCertificateForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" name="lead_detail_id" value="{{ $studentDetail->id }}">
+                    <input type="hidden" name="document_type" value="plustwo_certificate">
+                    <input type="hidden" name="verification_status" value="pending">
+                    <input type="hidden" name="need_to_change_document" value="0">
+
+                    <div class="mb-3">
+                        <label for="plustwo_certificate_file" class="form-label">Upload Plus Two Certificate <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="plustwo_certificate_file" name="new_file" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <small class="text-muted d-block mt-1">PDF, JPG, PNG (Max 2MB)</small>
+                        <div id="plustwo_certificate_file_preview" class="mt-2"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="ti ti-x me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ti ti-upload me-1"></i>Upload Certificate
                     </button>
                 </div>
             </form>
@@ -1972,15 +2062,34 @@
     document.addEventListener('DOMContentLoaded', function() {
         const uploadOtherDocumentForm = document.getElementById('uploadOtherDocumentForm');
         if (uploadOtherDocumentForm) {
-            // File preview handler
-            const fileInput = document.getElementById('other_document_file');
-            const previewDiv = document.getElementById('other_document_file_preview');
+            setupSingleDocumentUploadForm({
+                form: uploadOtherDocumentForm,
+                fileInputId: 'other_document_file',
+                previewId: 'other_document_file_preview',
+                modalId: 'uploadOtherDocumentModal',
+                successMessage: 'Document uploaded successfully!'
+            });
+        }
+
+        const uploadPlustwoCertificateForm = document.getElementById('uploadPlustwoCertificateForm');
+        if (uploadPlustwoCertificateForm) {
+            setupSingleDocumentUploadForm({
+                form: uploadPlustwoCertificateForm,
+                fileInputId: 'plustwo_certificate_file',
+                previewId: 'plustwo_certificate_file_preview',
+                modalId: 'uploadPlustwoCertificateModal',
+                successMessage: 'Plus Two certificate uploaded successfully!'
+            });
+        }
+
+        function setupSingleDocumentUploadForm({ form, fileInputId, previewId, modalId, successMessage }) {
+            const fileInput = document.getElementById(fileInputId);
+            const previewDiv = document.getElementById(previewId);
 
             if (fileInput && previewDiv) {
                 fileInput.addEventListener('change', function(e) {
                     const file = e.target.files[0];
                     if (file) {
-                        // Validate file size (2MB)
                         if (file.size > 2 * 1024 * 1024) {
                             toast_error('File size must not exceed 2MB.');
                             e.target.value = '';
@@ -1988,7 +2097,6 @@
                             return;
                         }
 
-                        // Validate file type
                         const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
                         if (!allowedTypes.includes(file.type)) {
                             toast_error('Invalid file type. Please upload PDF, JPG, or PNG files only.');
@@ -1997,7 +2105,6 @@
                             return;
                         }
 
-                        // Show file preview
                         const fileSize = (file.size / 1024 / 1024).toFixed(2);
                         previewDiv.innerHTML = `
                         <div class="alert alert-info mb-0">
@@ -2011,11 +2118,9 @@
                 });
             }
 
-            // Form submission handler
-            uploadOtherDocumentForm.addEventListener('submit', function(e) {
+            form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                const fileInput = document.getElementById('other_document_file');
                 if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
                     toast_error('Please select a file to upload.');
                     return;
@@ -2048,15 +2153,14 @@
                     })
                     .then(data => {
                         if (data.success) {
-                            toast_success(data.message || 'Document uploaded successfully!');
-                            const modalElement = document.getElementById('uploadOtherDocumentModal');
+                            toast_success(data.message || successMessage);
+                            const modalElement = document.getElementById(modalId);
                             if (modalElement) {
                                 const modal = bootstrap.Modal.getInstance(modalElement);
                                 if (modal) {
                                     modal.hide();
                                 }
                             }
-                            // Reload page to show uploaded document
                             setTimeout(() => location.reload(), 1000);
                         } else {
                             toast_error(data.message || 'Failed to upload document. Please try again.');
@@ -2072,12 +2176,10 @@
                     });
             });
 
-            // Reset form when modal is hidden
-            const modalElement = document.getElementById('uploadOtherDocumentModal');
+            const modalElement = document.getElementById(modalId);
             if (modalElement) {
                 modalElement.addEventListener('hidden.bs.modal', function() {
-                    uploadOtherDocumentForm.reset();
-                    const previewDiv = document.getElementById('other_document_file_preview');
+                    form.reset();
                     if (previewDiv) {
                         previewDiv.innerHTML = '';
                     }
@@ -2160,13 +2262,13 @@
         }
     }
 
-    function openUploadOtherDocumentModal() {
-        const fileInput = document.getElementById('other_document_file');
+    function openUploadDocumentModal(fileInputId, modalId) {
+        const fileInput = document.getElementById(fileInputId);
         if (fileInput) {
             fileInput.value = '';
         }
 
-        const modalElement = document.getElementById('uploadOtherDocumentModal');
+        const modalElement = document.getElementById(modalId);
         if (modalElement) {
             const modal = new bootstrap.Modal(modalElement);
             modal.show();
@@ -2174,6 +2276,14 @@
             console.error('Upload modal not found');
             toast_error('Upload modal could not be opened. Please refresh the page.');
         }
+    }
+
+    function openUploadOtherDocumentModal() {
+        openUploadDocumentModal('other_document_file', 'uploadOtherDocumentModal');
+    }
+
+    function openUploadPlustwoCertificateModal() {
+        openUploadDocumentModal('plustwo_certificate_file', 'uploadPlustwoCertificateModal');
     }
 
     function openVerificationModal(documentType, currentStatus) {
@@ -2885,7 +2995,7 @@
                             editButton = `<button class="btn btn-sm btn-outline-primary ms-2 edit-field" data-field="${fieldName}" data-lead-detail-id="${leadDetailIdValue}" data-course-id="${courseId}" data-current-id="${updatedId}" title="Edit"><i class="ti ti-edit"></i></button>`;
                         } else if (fieldName === 'class_time_id') {
                             editButton = `<button class="btn btn-sm btn-outline-primary ms-2 edit-class-time-field" title="Edit"><i class="ti ti-edit"></i></button>`;
-                        } else if (['gender', 'is_employed', 'programme_type', 'location', 'class', 'course_type', 'second_language', 're_mode'].includes(fieldName)) {
+                        } else if (['gender', 'is_employed', 'programme_type', 'placement_category', 'location', 'class', 'course_type', 'second_language', 're_mode'].includes(fieldName)) {
                             // For select fields, preserve data attributes
                             const dataValue = data.new_value || value;
                             let optionsAttr = '';
@@ -2895,6 +3005,8 @@
                                 optionsAttr = `data-options='{"1":"Yes","0":"No"}'`;
                             } else if (fieldName === 'programme_type') {
                                 optionsAttr = `data-options='{"online":"Online","offline":"Offline"}'`;
+                            } else if (fieldName === 'placement_category') {
+                                optionsAttr = `data-options='{"placement_assurance":"Placement Assurance","placement_assistance":"Placement Assistance"}'`;
                             } else if (fieldName === 'location') {
                                 optionsAttr = `data-options='${JSON.stringify(offlinePlaceOptions).replace(/'/g, '&#39;')}'`;
                             } else if (fieldName === 'class') {

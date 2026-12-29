@@ -904,7 +904,7 @@ return ".inline-edit[data-field='{$field}'] .edit-btn";
             loadAdmissionBatchesByBatch(initialBatchId, initialAdmissionBatchId);
         }
 
-        // On batch change â†’ reload admission batches and optionally submit form
+        // On batch change Ã¢â€ â€™ reload admission batches and optionally submit form
         $('#batch_id').on('change', function() {
             const bid = $(this).val();
             loadAdmissionBatchesByBatch(bid, '');
@@ -1057,7 +1057,7 @@ return ".inline-edit[data-field='{$field}'] .edit-btn";
                         // If batch_id changed, update admission_batch_id field's data-batch-id
                         if (field === 'batch_id') {
                             const row = container.closest('tr');
-                            const admissionBatchContainer = row.find('[data-field="admission_batch_id" data-listing-course-id="{{ \App\Models\ConvertedLead::currentListingCourseId() }}"]');
+                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id"]');
                             if (admissionBatchContainer.length) {
                                 admissionBatchContainer.data('batch-id', value || '');
                                 // Clear admission batch if batch changed

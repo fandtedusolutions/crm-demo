@@ -503,6 +503,11 @@ class ConvertedLeadController extends Controller
             ? e($convertedLead->lead->telecaller->name)
             : '<span class="text-muted">N/A</span>';
 
+        $admCell = '<div class="inline-edit" data-field="admission_batch_id" data-id="'.$convertedLead->id.'" data-batch-id="'.e((string) ($convertedLead->batch_id ?? '')).'" data-current-id="'.e((string) ($convertedLead->admission_batch_id ?? '')).'">'
+            .'<span class="display-value">'.e($convertedLead->admissionBatch ? $convertedLead->admissionBatch->title : 'N/A').'</span>'
+            .($canEditPhoneFields ? '<button type="button" class="btn btn-sm btn-outline-secondary ms-1 edit-btn" title="Edit"><i class="ti ti-edit"></i></button>' : '')
+            .'</div>';
+
         $row = [
             'DT_RowId' => 'converted_lead_'.$convertedLead->id,
             'DT_RowClass' => $convertedLead->is_cancelled ? 'cancelled-row' : '',
@@ -519,7 +524,7 @@ class ConvertedLeadController extends Controller
             'whatsapp' => $whatsappCell,
             'course' => e($convertedLead->course ? $convertedLead->course->title : 'N/A'),
             'batch' => e($convertedLead->batch ? $convertedLead->batch->title : 'N/A'),
-            'admission_batch' => e($convertedLead->admissionBatch ? $convertedLead->admissionBatch->title : 'N/A'),
+            'admission_batch' => $admCell,
             'finance_approval' => $financeApprovalHtml,
             'faculty' => $facultyHtml,
             'status' => e($convertedLead->status ?? 'N/A'),
@@ -2153,8 +2158,11 @@ class ConvertedLeadController extends Controller
             $convertedLeads = (clone $filteredQuery)->with([
                 'lead',
                 'lead.team',
+                'course',
                 'batch',
                 'admissionBatch',
+                'faculty',
+                'courseFlag',
                 'leadDetail.classTime',
                 'studentDetails',
             ])->orderBy('created_at', 'desc')->skip($start)->take($length)->get();

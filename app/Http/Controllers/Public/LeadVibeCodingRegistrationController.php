@@ -179,7 +179,7 @@ class LeadVibeCodingRegistrationController extends Controller
                 'state' => $request->state,
                 'pin_code' => $request->pin_code,
                 'sslc_certificate' => $filePaths['sslc_certificate'] ?? null,
-                'plus_two_certificate' => $filePaths['plus_two_certificate'] ?? null,
+                'plustwo_certificate' => $filePaths['plus_two_certificate'] ?? null,
                 'passport_photo' => $filePaths['passport_photo'] ?? null,
                 'adhar_front' => $filePaths['adhar_front'] ?? null,
                 'adhar_back' => $filePaths['adhar_back'] ?? null,

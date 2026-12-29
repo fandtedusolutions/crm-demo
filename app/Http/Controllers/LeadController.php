@@ -5434,8 +5434,16 @@ class LeadController extends Controller
                 }
                 $offlinePlaceOptions = \App\Support\CourseOfflinePlaceSupport::optionsForSelect($course);
             }
-            
-            return view('admin.leads.registration-details', compact('studentDetail', 'lead', 'country_codes', 'hasSubCourses', 'hasAddonCourses', 'classTimes', 'offlinePlaceOptions'));
+
+            $requiresPlustwoCourseIds = [3, 4, 9, 10, 11, 15, 20, 27, 30, 31, 32];
+            $selectedCourses = is_string($studentDetail->selected_courses)
+                ? (json_decode($studentDetail->selected_courses, true) ?: [])
+                : [];
+            $requiresPlustwoCertificate = in_array((int) $studentDetail->course_id, $requiresPlustwoCourseIds, true)
+                || (in_array((int) $studentDetail->course_id, [12, 37], true) && $studentDetail->placement_category === 'placement_assistance')
+                || ((int) $studentDetail->course_id === 23 && is_array($selectedCourses) && in_array('UG', $selectedCourses, true));
+
+            return view('admin.leads.registration-details', compact('studentDetail', 'lead', 'country_codes', 'hasSubCourses', 'hasAddonCourses', 'classTimes', 'offlinePlaceOptions', 'requiresPlustwoCertificate'));
             
         } catch (\Exception $e) {
             return view('admin.leads.registration-details', compact('lead'))
@@ -5569,7 +5577,7 @@ class LeadController extends Controller
             // Handle special cases for field mapping
             $fieldMapping = [
                 'plustwo_certificate' => 'plustwo',
-                'plus_two_certificate' => 'plus_two',
+                'plus_two_certificate' => 'plustwo',
                 'birth_certificate' => 'birth_certificate',
                 'sslc_certificate' => 'sslc',
                 'ug_certificate' => 'ug',
@@ -5612,7 +5620,7 @@ class LeadController extends Controller
                 // Map document type to actual database field
                 $fileFieldMapping = [
                     'plustwo_certificate' => 'plustwo_certificate',
-                    'plus_two_certificate' => 'plus_two_certificate',
+                    'plus_two_certificate' => 'plustwo_certificate',
                     'birth_certificate' => 'birth_certificate',
                     'sslc_certificate' => 'sslc_certificate',
                     'ug_certificate' => 'ug_certificate',
@@ -5848,7 +5856,7 @@ class LeadController extends Controller
                 'student_name', 'father_name', 'mother_name', 'date_of_birth', 'gender', 'is_employed',
                 'email', 'phone', 'whatsapp', 'parents_phone', 'father_contact_number', 'father_contact_code',
                 'mother_contact_number', 'mother_contact_code', 'street', 'locality', 'post_office', 'district', 'state', 'pin_code',
-                'message', 'subject_id', 'batch_id', 'sub_course_id', 'passed_year', 'programme_type', 'location', 'class_time_id', 'class',
+                'message', 'subject_id', 'batch_id', 'sub_course_id', 'passed_year', 'programme_type', 'placement_category', 'location', 'class_time_id', 'class',
                 'course_type', 'edumaster_course_name', 'selected_courses', 'sslc_back_year', 'plustwo_back_year', 'back_year', 'degree_back_year',
                 'second_language', 're_mode'
             ];
@@ -6035,6 +6043,26 @@ class LeadController extends Controller
                     'success' => true,
                     'message' => 'Registration details updated successfully.',
                     'new_value' => ucfirst($value)
+                ]);
+            } elseif ($field === 'placement_category') {
+                if ($value !== null && $value !== '' && !in_array($value, ['placement_assurance', 'placement_assistance'], true)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Invalid placement category value.'
+                    ], 400);
+                }
+
+                $value = $value ?: null;
+                $studentDetail->update(['placement_category' => $value]);
+
+                $display = $value === 'placement_assurance'
+                    ? 'Placement Assurance'
+                    : ($value === 'placement_assistance' ? 'Placement Assistance' : 'N/A');
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Placement category updated successfully.',
+                    'new_value' => $display
                 ]);
             } elseif ($field === 'programme_type') {
                 // Validate programme_type value
