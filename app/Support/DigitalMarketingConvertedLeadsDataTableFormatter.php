@@ -53,7 +53,7 @@ class DigitalMarketingConvertedLeadsDataTableFormatter
 
     public static function dataTableRow(ConvertedLead $convertedLead, int $displayIndex, bool $hasIdCard): array
     {
-        $showParentPhone = RoleHelper::is_admin_or_super_admin() || RoleHelper::is_admission_counsellor();
+        $showParentPhone = RoleHelper::is_admin_or_super_admin() || RoleHelper::is_admission_counsellor() || RoleHelper::is_academic_assistant();
 
         $trHtml = view('admin.converted-leads.partials.digital-marketing-dt-desktop-row', [
             'convertedLead' => $convertedLead,

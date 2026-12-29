@@ -350,7 +350,7 @@
         // Initialize dependent dropdowns on load
         loadAdmissionBatchesByBatch($('#batch_id').val(), $('#admission_batch_id').data('selected'));
 
-        // On batch change â†’ reload admission batches
+        // On batch change Ã¢â€ â€™ reload admission batches
         $('#batch_id').on('change', function() {
             const bid = $(this).val();
             loadAdmissionBatchesByBatch(bid, '');
@@ -471,7 +471,7 @@
                         // If batch_id changed, update the admission_batch_id container's data-batch-id
                         if (field === 'batch_id') {
                             const row = container.closest('tr');
-                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id" data-listing-course-id="{{ \App\Models\ConvertedLead::currentListingCourseId() }}"]');
+                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id"]');
                             if (admissionBatchContainer.length) {
                                 admissionBatchContainer.data('batch-id', value || '');
                                 // Clear admission batch if batch changed

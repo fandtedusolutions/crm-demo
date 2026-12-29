@@ -211,7 +211,7 @@
                                     <th>Type</th>
                                     <th>Phone</th>
                                     <th>WhatsApp</th>
-                                    @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor())
+                                    @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_academic_assistant())
                                     <th>Parent Phone</th>
                                     @endif
                                     <th>Course Type</th>
@@ -309,7 +309,7 @@
                                         @endif
                                     </span>
                                 </div>
-                                @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor())
+                                @if(\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_academic_assistant())
                                 <div class="col-6">
                                     <small class="text-muted d-block">Parent Phone</small>
                                     <span class="fw-medium">
@@ -425,7 +425,7 @@ $digitalMarketingConvertedLeadsColumns = [
     ['data' => 'phone', 'name' => 'phone', 'orderable' => false, 'searchable' => false],
     ['data' => 'whatsapp', 'name' => 'whatsapp', 'orderable' => false, 'searchable' => false],
 ];
-if (\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor()) {
+if (\App\Helpers\RoleHelper::is_admin_or_super_admin() || \App\Helpers\RoleHelper::is_admission_counsellor() || \App\Helpers\RoleHelper::is_academic_assistant()) {
     $digitalMarketingConvertedLeadsColumns[] = ['data' => 'parent_phone', 'name' => 'parent_phone', 'orderable' => false, 'searchable' => false];
 }
 $digitalMarketingConvertedLeadsColumns = array_merge($digitalMarketingConvertedLeadsColumns, [
@@ -696,8 +696,9 @@ $digitalMarketingConvertedLeadsColumns = array_merge($digitalMarketingConvertedL
 
             let editForm = '';
 
-            if (field === 'phone') {
-                const currentCode = container.siblings('.inline-code-value').data('current') || '';
+            const inlinePhoneFields = ['phone', 'whatsapp_number', 'parents_number'];
+            if (inlinePhoneFields.includes(field)) {
+                const currentCode = container.data('code') || container.siblings('.inline-code-value').data('current') || '';
                 editForm = createPhoneField(currentCode, currentValue);
             } else if (field === 'faculty_id') {
                 editForm = createFacultySelect(currentId);
@@ -764,18 +765,18 @@ $digitalMarketingConvertedLeadsColumns = array_merge($digitalMarketingConvertedL
             const container = $(this).closest('.inline-edit');
             const field = container.data('field');
             const id = container.data('id');
+            const inlinePhoneFields = ['phone', 'whatsapp_number', 'parents_number'];
             let value;
-            if (field === 'phone') {
+            if (inlinePhoneFields.includes(field)) {
                 value = container.find('input[type="text"]').val();
             } else {
                 value = container.find('input, select').val();
             }
             let extra = {};
-            if (field === 'phone') {
+            if (inlinePhoneFields.includes(field)) {
                 const codeVal = container.find('select[name="code"]').val();
-                extra = {
-                    code: codeVal
-                };
+                const codeField = container.data('code-field') || 'code';
+                extra[codeField] = codeVal;
             }
 
             const btn = $(this);
@@ -796,8 +797,12 @@ $digitalMarketingConvertedLeadsColumns = array_merge($digitalMarketingConvertedL
                         // Update display value with the response value (which should be the title, not ID)
                         let displayValue = response.value || 'N/A';
                         container.find('.display-value').text(displayValue);
-                        // Update the data-current attribute with the new display value
-                        container.data('current', displayValue);
+                        // Update the data-current attribute with the new value
+                        if (['class_starting_date', 'class_ending_date', 'complete_cancel_date'].includes(field) || inlinePhoneFields.includes(field)) {
+                            container.data('current', value || '');
+                        } else {
+                            container.data('current', displayValue);
+                        }
                         // Update data-current-id for fields that use it (store the ID, not the display value)
                         if (field === 'batch_id' || field === 'admission_batch_id' || field === 'class_time_id' || field === 'faculty_id') {
                             container.data('current-id', value || '');
@@ -816,17 +821,19 @@ $digitalMarketingConvertedLeadsColumns = array_merge($digitalMarketingConvertedL
                         // If batch_id changed, update admission_batch_id field's data-batch-id
                         if (field === 'batch_id') {
                             const row = container.closest('tr');
-                            const admissionBatchContainer = row.find('[data-field="admission_batch_id" data-listing-course-id="{{ \App\Models\ConvertedLead::currentListingCourseId() }}"]');
+                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id"]');
                             if (admissionBatchContainer.length) {
                                 admissionBatchContainer.data('batch-id', value);
                                 // Also clear admission batch value since batch changed
-                                admissionBatchContainer.find('.display-value').text('-');
-                                admissionBatchContainer.data('current', '-');
+                                admissionBatchContainer.find('.display-value').text('N/A');
+                                admissionBatchContainer.data('current', 'N/A');
                                 admissionBatchContainer.data('current-id', '');
                             }
                         }
-                        if (field === 'phone') {
-                            const codeVal = extra.code || '';
+                        if (inlinePhoneFields.includes(field)) {
+                            const codeField = container.data('code-field') || 'code';
+                            const codeVal = extra[codeField] || '';
+                            container.data('code', codeVal);
                             container.siblings('.inline-code-value').data('current', codeVal);
                         }
                         if (field === 'register_number') {

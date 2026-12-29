@@ -802,7 +802,7 @@
                         // If batch changes, clear the admission batch selection UI.
                         if (field === 'batch_id') {
                             const row = container.closest('tr');
-                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id" data-listing-course-id="{{ \App\Models\ConvertedLead::currentListingCourseId() }}"]');
+                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id"]');
                             if (admissionBatchContainer.length) {
                                 admissionBatchContainer.data('batch-id', value || '');
                                 admissionBatchContainer.data('current-id', '');
@@ -1272,7 +1272,7 @@
         }
     });
 
-    // Update Register Number button â€“ open modal
+    // Update Register Number button Ã¢â‚¬â€œ open modal
     $(document).on('click', '.update-register-btn', function(e) {
         e.preventDefault();
         const url = $(this).data('url');

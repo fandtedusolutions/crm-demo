@@ -919,14 +919,14 @@ $convertedLeadsColumns = array_merge($convertedLeadsColumns, [
             });
         });
 
-        // On course change â†’ reload batches, clear admission batch
+        // On course change Ã¢â€ â€™ reload batches, clear admission batch
         $('#course_id').on('change', function() {
             const cid = $(this).val();
             $('#admission_batch_id').html('<option value="">All Admission Batches</option>');
             loadBatchesByCourse(cid, '');
         });
 
-        // On batch change â†’ reload admission batches
+        // On batch change Ã¢â€ â€™ reload admission batches
         $('#batch_id').on('change', function() {
             const bid = $(this).val();
             loadAdmissionBatchesByBatch(bid, '');
@@ -1218,7 +1218,7 @@ $convertedLeadsColumns = array_merge($convertedLeadsColumns, [
                         // If batch_id changed, update the admission_batch_id container's data-batch-id
                         if (field === 'batch_id') {
                             const row = container.closest('tr');
-                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id" data-listing-course-id="{{ \App\Models\ConvertedLead::currentListingCourseId() }}"]');
+                            const admissionBatchContainer = row.find('.inline-edit[data-field="admission_batch_id"]');
                             if (admissionBatchContainer.length) {
                                 admissionBatchContainer.data('batch-id', value || '');
                                 // Clear admission batch if batch changed
