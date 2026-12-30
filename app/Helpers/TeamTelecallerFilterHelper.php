@@ -146,9 +146,41 @@ class TeamTelecallerFilterHelper
             });
         }
 
-        if ($telecallerIds !== null) {
-            $query->whereIn('telecaller_id', $telecallerIds);
+        $includeUnassigned = self::includesUnassignedTelecaller($request);
+
+        if ($telecallerIds !== null || $includeUnassigned) {
+            $query->where(function (Builder $telecallerQuery) use ($telecallerIds, $includeUnassigned) {
+                if ($telecallerIds !== null) {
+                    $telecallerQuery->whereIn('telecaller_id', $telecallerIds);
+                }
+
+                if ($includeUnassigned) {
+                    $method = $telecallerIds !== null ? 'orWhereNull' : 'whereNull';
+                    $telecallerQuery->{$method}('telecaller_id');
+                }
+            });
         }
+    }
+
+    public static function includesUnassignedTelecaller(Request $request): bool
+    {
+        $values = [];
+
+        foreach ([$request->input('telecaller_ids'), $request->input('telecaller_id')] as $input) {
+            if ($input === null || $input === '' || $input === 'all') {
+                continue;
+            }
+
+            $values = array_merge($values, is_array($input) ? $input : explode(',', (string) $input));
+        }
+
+        foreach ($values as $value) {
+            if (strtolower(trim((string) $value)) === 'unassigned') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function applyConvertedLeadQueryFilters(Builder $query, Request $request): void

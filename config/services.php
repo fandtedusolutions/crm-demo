@@ -67,6 +67,14 @@ return [
         'leads_url' => env('LMS_LEADS_API_URL'),
     ],
 
+    'absolute_a_plus' => [
+        'api_key' => env('ABSOLUTE_A_PLUS_API_KEY'),
+        'course_id' => (int) env('ABSOLUTE_A_PLUS_COURSE_ID', 39),
+        'lead_status_id' => (int) env('ABSOLUTE_A_PLUS_LEAD_STATUS_ID', 1),
+        'created_by' => (int) env('ABSOLUTE_A_PLUS_CREATED_BY', 1),
+        'website_source' => env('ABSOLUTE_A_PLUS_WEBSITE_SOURCE', 'aplus-website'),
+    ],
+
     /*
     | NatX Firebase Cloud Messaging (HTTP v1).
     | google-services.json is for the mobile app only.

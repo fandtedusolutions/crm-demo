@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'telecaller.tracking' => \App\Http\Middleware\TelecallerTrackingMiddleware::class,
             'super.admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
             'sales.crm.key' => \App\Http\Middleware\SalesCrmApiKey::class,
+            'absolute.a.plus.key' => \App\Http\Middleware\AbsoluteAPlusApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -26,6 +26,7 @@ use App\Http\Controllers\API\NatX_Api\DeviceTokenController as NatXApiDeviceToke
 use App\Http\Controllers\API\NatX_Api\WorkStatusController as NatXApiWorkStatusController;
 use App\Http\Controllers\API\AppVersionController as CrmAppVersionController;
 use App\Http\Controllers\API\Webhook\MetaWhatsAppLeadWebhookController;
+use App\Http\Controllers\API\Public\AbsoluteAPlusLeadController;
 use App\Http\Controllers\API\Public\FullLeadsByCourseController;
 use App\Http\Controllers\API\Public\PublicFileController;
 
@@ -51,6 +52,11 @@ Route::get('v1/public/leads/by-course/{course_id}', FullLeadsByCourseController:
 Route::get('v1/public/files/{path}', PublicFileController::class)
     ->where('path', '.*')
     ->name('api.public.files');
+
+// Absolute A+ website → CRM lead intake (header: X-API-KEY)
+Route::post('v1/external/absolute-a-plus/leads', [AbsoluteAPlusLeadController::class, 'store'])
+    ->middleware(['absolute.a.plus.key', 'throttle:60,1'])
+    ->name('api.external.absolute-a-plus.leads');
 
 //Call App API Routes
 Route::prefix('v1/call')->group(function () {

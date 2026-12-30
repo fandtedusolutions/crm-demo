@@ -97,6 +97,7 @@ class LeadController extends Controller
             : collect();
         $selectedTeamIds = \App\Helpers\TeamTelecallerFilterHelper::resolveTeamIds($request) ?? [];
         $selectedTelecallerIds = \App\Helpers\TeamTelecallerFilterHelper::resolveTelecallerIds($request) ?? [];
+        $includeUnassignedTelecaller = \App\Helpers\TeamTelecallerFilterHelper::includesUnassignedTelecaller($request);
         $filterTelecallers = $showTeamTelecallerFilters
             ? \App\Helpers\TeamTelecallerFilterHelper::getFilterTelecallers($selectedTeamIds ?: null)
             : collect();
@@ -127,7 +128,7 @@ class LeadController extends Controller
             'fromDate', 'toDate', 'isTelecaller', 'isTeamLead', 'hasB2BLeadRestrictions',
             'isAdminOrSuperAdmin', 'isTeamLeadRole', 'isGeneralManager', 'isSeniorManager', 'isTelecallerRole',
             'isAcademicAssistant', 'isAdmissionCounsellor', 'hasLeadActionPermission',
-            'showTeamTelecallerFilters', 'teams', 'selectedTeamIds', 'selectedTelecallerIds', 'filterTelecallers'
+            'showTeamTelecallerFilters', 'teams', 'selectedTeamIds', 'selectedTelecallerIds', 'includeUnassignedTelecaller', 'filterTelecallers'
         ))->with('search_key', $request->search_key);
     }
 

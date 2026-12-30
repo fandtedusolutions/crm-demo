@@ -2,6 +2,7 @@
 @php
     $selectedTeamIds = $selectedTeamIds ?? [];
     $selectedTelecallerIds = $selectedTelecallerIds ?? [];
+    $includeUnassignedTelecaller = $includeUnassignedTelecaller ?? false;
     $filterTelecallers = $filterTelecallers ?? collect();
     $filterColClass = $filterColClass ?? 'col-12 col-md-6 col-lg-3';
 @endphp
@@ -41,7 +42,8 @@
         multiple
         data-placeholder="All Telecallers"
     >
-        <option value="all" {{ empty($selectedTelecallerIds) ? 'selected' : '' }}>All Telecallers</option>
+        <option value="all" {{ empty($selectedTelecallerIds) && ! $includeUnassignedTelecaller ? 'selected' : '' }}>All Telecallers</option>
+        <option value="unassigned" {{ $includeUnassignedTelecaller ? 'selected' : '' }}>Unassigned</option>
         @foreach($filterTelecallers as $telecaller)
             <option
                 value="{{ $telecaller->id }}"
@@ -287,7 +289,7 @@
     }
 
     function formatTelecallerOption(option) {
-        if (!option.id || option.id === 'all') {
+        if (!option.id || option.id === 'all' || option.id === 'unassigned') {
             return option.text;
         }
 
@@ -321,7 +323,7 @@
     function styleAllChoiceChips() {
         $('.team-telecaller-filter-field .select2-selection__choice').each(function() {
             const text = $(this).attr('title') || $(this).text().replace(/×/g, '').trim();
-            if (text === 'All Teams' || text === 'All Telecallers') {
+            if (text === 'All Teams' || text === 'All Telecallers' || text === 'Unassigned') {
                 $(this).addClass('filter-choice-all');
             } else {
                 $(this).removeClass('filter-choice-all');
@@ -411,6 +413,7 @@
         const $telecallerSelect = $('#filter_telecaller_ids');
         const keepSelected = selectedIds || getSelectedTelecallerIds();
         let html = '<option value="all">All Telecallers</option>';
+        html += `<option value="unassigned"${keepSelected.includes('unassigned') ? ' selected' : ''}>Unassigned</option>`;
 
         telecallers.forEach(function(telecaller) {
             const selected = keepSelected.includes(String(telecaller.id)) ? 'selected' : '';
@@ -485,6 +488,9 @@
             }
             if (!telecallerIds.length && urlParams.get('telecaller_id')) {
                 telecallerIds = [urlParams.get('telecaller_id')];
+            }
+            if (urlParams.get('unassigned') === '1' && !telecallerIds.includes('unassigned')) {
+                telecallerIds.push('unassigned');
             }
 
             if (teamIds.length) {

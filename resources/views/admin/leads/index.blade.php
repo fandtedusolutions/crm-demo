@@ -120,6 +120,7 @@
                         'teams' => $teams ?? collect(),
                         'selectedTeamIds' => $selectedTeamIds ?? [],
                         'selectedTelecallerIds' => $selectedTelecallerIds ?? [],
+                        'includeUnassignedTelecaller' => $includeUnassignedTelecaller ?? false,
                         'filterTelecallers' => $filterTelecallers ?? collect(),
                         'filterColClass' => 'col-12 col-md-6 col-lg-4',
                         ])
