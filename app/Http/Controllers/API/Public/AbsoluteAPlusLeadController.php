@@ -19,8 +19,10 @@ class AbsoluteAPlusLeadController extends Controller
                 'email' => ['required', 'email', 'max:150'],
                 'source' => ['nullable', 'string', 'max:150'],
                 'registration_number' => ['nullable', 'string', 'max:50'],
-                'class' => ['nullable', 'string', 'max:50'],
+                'class' => ['required', 'string', 'max:50'],
                 'stream' => ['nullable', 'string', 'max:50'],
+                'district' => ['nullable', 'string', 'max:100'],
+                'fields' => ['nullable', 'array'],
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -69,6 +71,9 @@ class AbsoluteAPlusLeadController extends Controller
                 'lead_source_id' => $lead->lead_source_id,
                 'lead_source' => $lead->leadSource?->title,
                 'telecaller_id' => $lead->telecaller_id,
+                'qualification' => $lead->qualification,
+                'place' => $lead->place,
+                'is_from_absolute_aplus' => (int) ($lead->is_from_absolute_aplus ?? 0),
             ],
         ], $result['already_exists'] ? 200 : 201);
     }

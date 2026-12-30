@@ -52,6 +52,7 @@ class Lead extends Model
         'is_b2b',
         'is_postsale',
         'is_old',
+        'is_from_absolute_aplus',
         'is_pullbacked',
         'first_created_at',
     ];
@@ -63,6 +64,7 @@ class Lead extends Model
         'is_b2b' => 'boolean',
         'is_postsale' => 'boolean',
         'is_old' => 'boolean',
+        'is_from_absolute_aplus' => 'boolean',
         'followup_date' => 'date',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

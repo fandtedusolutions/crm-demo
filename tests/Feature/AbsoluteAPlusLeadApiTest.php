@@ -71,6 +71,8 @@ class AbsoluteAPlusLeadApiTest extends TestCase
             $table->string('whatsapp')->nullable();
             $table->string('whatsapp_code')->nullable();
             $table->string('email')->nullable();
+            $table->text('qualification')->nullable();
+            $table->string('place')->nullable();
             $table->string('interest_status')->nullable();
             $table->unsignedBigInteger('lead_status_id')->nullable();
             $table->unsignedBigInteger('lead_source_id')->nullable();
@@ -84,6 +86,7 @@ class AbsoluteAPlusLeadApiTest extends TestCase
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->boolean('is_converted')->default(false);
             $table->boolean('is_b2b')->default(false);
+            $table->boolean('is_from_absolute_aplus')->default(false);
             $table->boolean('is_pullbacked')->default(false);
             $table->text('remarks')->nullable();
             $table->timestamp('first_created_at')->nullable();
@@ -143,12 +146,21 @@ class AbsoluteAPlusLeadApiTest extends TestCase
         $this->assertSame(39, (int) $lead->course_id);
         $this->assertSame(1, (int) $lead->lead_status_id);
         $this->assertSame('aplus-website', $lead->leadSource->title);
+        $this->assertTrue((bool) $lead->is_from_absolute_aplus);
+        $this->assertDatabaseHas('leads', [
+            'id' => $lead->id,
+            'is_from_absolute_aplus' => 1,
+        ]);
         $this->assertDatabaseHas('lead_activities', [
             'lead_id' => $lead->id,
             'activity_type' => 'lead_created',
         ]);
         $this->assertStringContainsString('Lead created from Absolute A+', (string) LeadActivity::query()->value('description'));
         $this->assertStringContainsString('aplus-website', (string) LeadActivity::query()->value('description'));
+        $this->assertSame('SSLC', $lead->qualification);
+        $this->assertSame('Kozhikode', $lead->place);
+        $this->assertStringContainsString('District: Kozhikode', (string) $lead->remarks);
+        $this->assertStringContainsString('Registration: APLUS-2027-000001', (string) $lead->remarks);
     }
 
     public function test_missing_source_is_created_and_duplicate_phone_is_not_inserted_again(): void
@@ -156,12 +168,31 @@ class AbsoluteAPlusLeadApiTest extends TestCase
         $this->api($this->payload(['source' => 'Instagram']))->assertCreated();
         $this->assertDatabaseHas('lead_sources', ['title' => 'Instagram']);
 
-        $this->api($this->payload(['source' => 'Instagram', 'email' => 'other@example.com']))
+        $this->api($this->payload([
+            'source' => 'Instagram',
+            'email' => 'other@example.com',
+            'class' => 'Plus Two',
+            'stream' => 'Science',
+            'district' => 'Ernakulam',
+        ]))
             ->assertOk()
-            ->assertJsonPath('already_exists', true);
+            ->assertJsonPath('already_exists', true)
+            ->assertJsonPath('data.qualification', 'Plus Two - Science')
+            ->assertJsonPath('data.place', 'Ernakulam');
 
         $this->assertSame(1, Lead::query()->count());
         $this->assertSame(1, LeadSource::query()->where('title', 'Instagram')->count());
+        $this->assertTrue((bool) Lead::query()->value('is_from_absolute_aplus'));
+        $this->assertSame('other@example.com', Lead::query()->value('email'));
+        $this->assertSame('Plus Two - Science', Lead::query()->value('qualification'));
+        $this->assertSame('Ernakulam', Lead::query()->value('place'));
+    }
+
+    public function test_api_rejects_a_lead_without_class(): void
+    {
+        $this->api($this->payload(['class' => '']))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.class.0', 'The class field is required.');
     }
 
     /** @param  array<string, mixed>  $overrides */
@@ -174,6 +205,7 @@ class AbsoluteAPlusLeadApiTest extends TestCase
             'source' => 'aplus-website',
             'registration_number' => 'APLUS-2027-000001',
             'class' => 'SSLC',
+            'district' => 'Kozhikode',
         ], $overrides);
     }
 
